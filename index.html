@@ -1,0 +1,2465 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SPMB Admin &bull; Yayasan Islam Al Qalam</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased">
+
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-emerald-800/30">
+      <div class="p-6 bg-emerald-950 text-white text-center space-y-1.5">
+        <img src="https://portalutama.managementalqalam.workers.dev/logo.png" alt="Logo Al Qalam" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');" class="w-16 h-16 mx-auto object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.45)]">
+        <div class="hidden w-12 h-12 mx-auto rounded-2xl bg-amber-400 text-emerald-950 flex items-center justify-center shadow-lg">
+          <i data-lucide="user-plus" class="w-6 h-6"></i>
+        </div>
+        <h1 class="text-xl font-extrabold tracking-tight">SPMB &bull; AL QALAM</h1>
+        <p class="text-xs text-emerald-200/90">Sistem Penerimaan Siswa Baru &bull; Yayasan Islam Al Qalam Amanah Ummat</p>
+      </div>
+      <form onsubmit="handleSpmbLogin(event)" class="p-6 space-y-4 text-xs">
+        <div id="loginErrorBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold"></div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Username Panitia</label>
+          <input id="loginUsername" type="text" required autocomplete="off" placeholder="admin" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Password</label>
+          <div class="relative">
+            <input id="loginPassword" type="password" required autocomplete="new-password" placeholder="••••••••" class="w-full border border-slate-300 rounded-xl pl-3.5 pr-10 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <button type="button" onclick="toggleSpmbPasswordVisibility()" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-emerald-700" title="Tampilkan / Sembunyikan Password">
+              <i id="loginEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <div id="cloudflareApiConfigWrap" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
+          <label class="block font-bold text-amber-900">URL Web App GAS SPMB (/exec)</label>
+          <input id="loginGasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-amber-300 rounded-lg px-2.5 py-1.5 font-mono text-[11px] bg-white">
+          <p class="text-[10px] text-amber-800">Isi satu kali saat akses via GitHub Pages / Cloudflare.</p>
+        </div>
+        <button id="btnLoginSubmit" type="submit" class="w-full py-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2">
+          <span>Masuk ke Panel SPMB</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+        <p class="text-[11px] text-center text-slate-400">Default Super Admin: <span class="font-bold text-slate-600">admin / alqalam123</span></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col md:flex-row">
+    <!-- SIDEBAR -->
+    <aside id="appSidebar" class="w-full md:w-64 bg-emerald-950 text-white flex flex-col shrink-0 md:sticky md:top-0 md:h-screen transition-all duration-200">
+      <div class="p-4 border-b border-emerald-800/70 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="https://portalutama.managementalqalam.workers.dev/logo.png" alt="Logo Al Qalam" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');" class="w-9 h-9 object-contain shrink-0 drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
+          <div class="hidden w-9 h-9 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0">
+            <i data-lucide="user-plus" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="font-extrabold text-sm leading-tight flex items-center gap-1.5">
+              <span>SPMB AL QALAM</span>
+              <span class="px-1.5 py-0.5 rounded bg-amber-400 text-emerald-950 text-[9px] font-black">PPDB</span>
+            </div>
+            <div class="text-[10px] text-emerald-200/80 truncate">Penerimaan Siswa Baru</div>
+          </div>
+        </div>
+        <button type="button" onclick="toggleMobileNav()" class="md:hidden p-1.5 rounded-lg bg-emerald-800/70 text-white">
+          <i data-lucide="menu" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="sidebarNavWrap" class="hidden md:flex flex-col flex-1 min-h-0 justify-between overflow-hidden">
+        <nav class="p-3 space-y-1 text-xs font-bold flex-1 overflow-y-auto custom-scrollbar">
+          <button type="button" data-nav="dashboard" onclick="switchSpmbView('dashboard')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+            <span>Dashboard &amp; Kuota</span>
+          </button>
+          <button type="button" data-nav="formulir" onclick="switchSpmbView('formulir')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0"></i>
+            <span>Penerimaan Formulir</span>
+          </button>
+          <button type="button" data-nav="verify" onclick="switchSpmbView('verify')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition">
+            <i data-lucide="calendar-check-2" class="w-4 h-4 shrink-0"></i>
+            <span>Verifikasi &amp; Observasi</span>
+            <span id="navVerifyBadge" class="hidden ml-auto px-1.5 py-0.5 rounded-full bg-amber-400 text-emerald-950 text-[9px] font-black">0</span>
+          </button>
+          <button type="button" data-nav="applicants" onclick="switchSpmbView('applicants')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition">
+            <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+            <span>Data Pendaftar &amp; Lulus</span>
+          </button>
+          <button type="button" data-nav="periods" onclick="switchSpmbView('periods')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i>
+            <span>Periode &amp; Gelombang</span>
+          </button>
+          <button type="button" data-nav="settings" onclick="switchSpmbView('settings')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition">
+            <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
+            <span>Pengaturan &amp; User</span>
+          </button>
+        </nav>
+
+        <div class="p-3 border-t border-emerald-800/70 bg-emerald-950/75 space-y-2.5 text-[11px] shrink-0">
+          <div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-emerald-900/60 border border-emerald-800/70">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span id="sisConnDot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+              <span id="sisConnLabel" class="truncate text-emerald-100 font-semibold text-[10px]">Memeriksa Koneksi...</span>
+            </div>
+            <button type="button" onclick="reloadSpmbData(true, true)" title="Sync SIS &amp; HRIS" class="p-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white shrink-0 transition">
+              <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div id="sidebarUserInitial" class="w-9 h-9 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs border-2 border-amber-400 shrink-0">ADM</div>
+              <div class="min-w-0">
+                <div id="sidebarUserName" class="text-xs font-bold text-white truncate">Admin</div>
+                <div id="sidebarUserRole" class="text-[10px] text-amber-300 font-semibold truncate">SUPER_ADMIN</div>
+              </div>
+            </div>
+            <button type="button" onclick="logoutSpmb()" title="Keluar (Logout)" class="p-2 rounded-lg text-rose-300 hover:text-rose-100 hover:bg-rose-500/20 transition shrink-0">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+        <div class="flex items-center gap-2.5">
+          <button type="button" id="btnToggleSidebar" onclick="toggleSidebar()" class="hidden md:inline-flex items-center justify-center p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-emerald-50 text-slate-600 hover:text-emerald-800 transition" title="Sembunyikan / Tampilkan Menu">
+            <i id="iconToggleSidebar" data-lucide="panel-left-close" class="w-4 h-4"></i>
+          </button>
+          <div>
+            <h2 id="pageHeaderTitle" class="text-base sm:text-lg font-extrabold text-slate-900">Dashboard SPMB &amp; Kuota</h2>
+            <p id="pageHeaderSubtitle" class="text-[11px] text-slate-500">Ringkasan pendaftar, verifikasi formulir, jadwal observasi, dan promosi ke SIS &amp; POS</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl">
+            <span class="text-[10px] font-bold text-slate-500">TA:</span>
+            <select id="globalTaFilter" onchange="renderCurrentView()" class="bg-transparent font-bold text-slate-800 focus:outline-none"></select>
+          </div>
+          <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl">
+            <span class="text-[10px] font-bold text-slate-500">UNIT:</span>
+            <select id="globalUnitFilter" onchange="renderCurrentView()" class="bg-transparent font-bold text-slate-800 focus:outline-none">
+              <option value="ALL">Semua Unit</option>
+            </select>
+          </div>
+        </div>
+      </header>
+
+      <main class="p-4 sm:p-5 flex-1 space-y-4">
+        <!-- ================= VIEW 1: DASHBOARD & KUOTA ================= -->
+        <section id="view-dashboard" class="space-y-4">
+          <div class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-800 text-white rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Link Pendaftaran Online Wali Murid (Mobile-Friendly)</div>
+              <div id="dashParentLinkPreview" class="text-xs font-semibold text-emerald-100 break-all">Deploy GAS atau Cloudflare daftar-web untuk membagikan link orang tua</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0 text-xs">
+              <button id="btnCopyParentLink" type="button" onclick="copyParentPortalLink()" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold flex items-center gap-1.5 shadow transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span id="btnCopyParentLinkLabel">Salin Link Ortu</span>
+              </button>
+              <button type="button" onclick="openBulkSpmbModal()" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-extrabold flex items-center gap-1.5 shadow transition">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>Upload Excel (.xlsx)</span>
+              </button>
+              <button type="button" onclick="openApplicantModal()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold flex items-center gap-1.5">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                <span>+ Daftar Manual</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="dashKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-extrabold text-sm text-slate-900">Keterisian Kuota per Unit &amp; Gelombang</h3>
+                <button type="button" onclick="switchSpmbView('periods')" class="text-[11px] font-bold text-emerald-700 hover:underline">Atur Kuota &rsaquo;</button>
+              </div>
+              <div id="dashQuotaList" class="space-y-2.5 text-xs"></div>
+            </div>
+
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-extrabold text-sm text-slate-900">Antrean Tugas Panitia</h3>
+                <button type="button" onclick="switchSpmbView('verify')" class="text-[11px] font-bold text-emerald-700 hover:underline">Buka Verifikasi &rsaquo;</button>
+              </div>
+              <div id="dashTaskSummary" class="space-y-2 text-xs"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 2: VERIFIKASI FORMULIR & OBSERVASI ================= -->
+        <section id="view-verify" class="hidden space-y-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+              <div class="flex flex-wrap items-center gap-1.5 flex-1 text-[11px]">
+                <input id="verSearchInput" type="text" oninput="renderVerifyView()" placeholder="Cari No. Pendaftaran, Nama, No. WA..." class="w-full sm:w-56 border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                <select id="verStageFilter" onchange="renderVerifyView()" class="border border-slate-300 rounded-lg px-2 py-1.5 bg-white font-bold">
+                  <option value="ACTIVE">Perlu Verifikasi &amp; Terjadwal Observasi</option>
+                  <option value="NEED_VERIFY">Menunggu Verifikasi Formulir</option>
+                  <option value="SCHEDULED">Terjadwal Observasi (Belum Ada Hasil)</option>
+                  <option value="ALL">Semua Pendaftar</option>
+                </select>
+              </div>
+              <span id="verCountBadge" class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-extrabold text-[11px]">0 pendaftar</span>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-[11px] text-left">
+                <thead class="bg-emerald-900 text-white text-[10px] uppercase">
+                  <tr>
+                    <th class="py-2 px-2.5">No. Daftar &amp; Calon Siswa</th>
+                    <th class="py-2 px-2.5">Unit &amp; Gelombang</th>
+                    <th class="py-2 px-2.5">Biaya &amp; Bukti Formulir</th>
+                    <th class="py-2 px-2.5">Status Formulir</th>
+                    <th class="py-2 px-2.5">Jadwal Observasi</th>
+                    <th class="py-2 px-2.5 text-center">Status Seleksi</th>
+                    <th class="py-2 px-2.5 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="verifyTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 2B: PENERIMAAN UANG FORMULIR SPMB ================= -->
+        <section id="view-formulir" class="hidden space-y-3">
+          <div id="formulirKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
+          <div id="formulirUnitSummary" class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2 text-xs"></div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+              <div class="flex flex-wrap items-center gap-1.5 flex-1 text-[11px]">
+                <input id="frmSearchInput" type="text" oninput="renderFormulirView()" placeholder="Cari No. Pendaftaran, Nama, Ket..." class="w-full sm:w-52 border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                <select id="frmStatusFilter" onchange="renderFormulirView()" class="border border-slate-300 rounded-lg px-2 py-1.5 bg-white font-semibold">
+                  <option value="ALL">Semua Status Formulir</option>
+                  <option value="Terverifikasi">Sudah Bayar / Terverifikasi</option>
+                  <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+                  <option value="Ditolak">Ditolak</option>
+                </select>
+                <select id="frmMethodFilter" onchange="renderFormulirView()" class="border border-slate-300 rounded-lg px-2 py-1.5 bg-white font-semibold">
+                  <option value="ALL">Semua Metode (Cash &amp; TF)</option>
+                  <option value="Transfer Bank">Transfer Bank</option>
+                  <option value="Cash">Cash / Tunai</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0 text-[11px]">
+                <button type="button" onclick="exportFormulirExcel()" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold flex items-center gap-1">
+                  <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                  <span>Export Rekap Formulir</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-[11px] text-left">
+                <thead class="bg-emerald-900 text-white text-[10px] uppercase">
+                  <tr>
+                    <th class="py-2 px-2.5">No. Daftar &amp; Calon Siswa</th>
+                    <th class="py-2 px-2.5">Unit &amp; Gelombang</th>
+                    <th class="py-2 px-2.5 text-right">Nominal Formulir</th>
+                    <th class="py-2 px-2.5">Metode &amp; Keterangan</th>
+                    <th class="py-2 px-2.5">Tgl Verifikasi / Bayar</th>
+                    <th class="py-2 px-2.5 text-center">Status Formulir</th>
+                    <th class="py-2 px-2.5 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="formulirTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 3: DATA PENDAFTAR, KELULUSAN & PROMOSI SIS/POS ================= -->
+        <section id="view-applicants" class="hidden space-y-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5 text-xs">
+            <div class="flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+              <div class="flex flex-wrap items-center gap-1.5 flex-1 text-[11px]">
+                <input id="appSearchInput" type="text" oninput="renderApplicantsView()" placeholder="Cari No. Daftar, Nama, NIK, Asal Sekolah..." class="w-full sm:w-52 border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                <select id="appStatusFilter" onchange="renderApplicantsView()" class="border border-slate-300 rounded-lg px-2 py-1.5 bg-white font-semibold">
+                  <option value="ALL">Semua Status Seleksi</option>
+                  <option value="Menunggu">Menunggu Verifikasi</option>
+                  <option value="Terjadwal">Terjadwal Observasi</option>
+                  <option value="Lulus Observasi">Lulus Observasi</option>
+                  <option value="Cadangan">Cadangan</option>
+                  <option value="Tidak Diterima">Tidak Diterima</option>
+                </select>
+                <select id="appMigrasiFilter" onchange="renderApplicantsView()" class="border border-slate-300 rounded-lg px-2 py-1.5 bg-white font-semibold">
+                  <option value="ALL">Semua Status SIS/POS</option>
+                  <option value="READY_MIGRATE">Lulus &amp; Belum Masuk SIS</option>
+                  <option value="READY_POS">Di SIS &amp; Belum Tagihan POS</option>
+                  <option value="DONE">Sudah Lengkap SIS &amp; POS</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0 text-[11px]">
+                <button type="button" onclick="openBulkSpmbModal()" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-extrabold flex items-center gap-1 whitespace-nowrap">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                  <span>Upload Pendaftar (.xlsx)</span>
+                </button>
+                <button type="button" onclick="openApplicantModal()" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold flex items-center gap-1 whitespace-nowrap">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Tambah Pendaftar</span>
+                </button>
+                <button type="button" id="btnBatchPromoteSpmb" onclick="promoteReadyBatchUI()" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold flex items-center gap-1 whitespace-nowrap">
+                  <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                  <span>Kirim Lulus ke SIS &amp; POS</span>
+                </button>
+                <button type="button" onclick="exportApplicantsExcel()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold flex items-center gap-1 whitespace-nowrap">
+                  <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                  <span>Export</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-[11px] text-left">
+                <thead class="bg-emerald-900 text-white text-[10px] uppercase">
+                  <tr>
+                    <th class="py-2 px-2.5">No. Daftar &amp; Siswa</th>
+                    <th class="py-2 px-2.5">Unit &amp; Gelombang</th>
+                    <th class="py-2 px-2.5">Privilege / Keringanan</th>
+                    <th class="py-2 px-2.5">Kontak Ortu</th>
+                    <th class="py-2 px-2.5 text-center">Seleksi</th>
+                    <th class="py-2 px-2.5 text-center">Integrasi SIS &amp; POS</th>
+                    <th class="py-2 px-2.5 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="applicantsTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 4: PERIODE & GELOMBANG ================= -->
+        <section id="view-periods" class="hidden space-y-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+              <div>
+                <h3 class="font-extrabold text-sm text-slate-900">Pengaturan Gelombang, Kuota &amp; Biaya Formulir</h3>
+                <p class="text-[11px] text-slate-500">Nama Gelombang disarankan sama persis dengan aturan diskon di POS Siswa (mis. Gelombang 1, Gelombang 2).</p>
+              </div>
+              <button type="button" onclick="openPeriodModal()" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px] flex items-center gap-1">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Tambah Gelombang</span>
+              </button>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-[11px] text-left">
+                <thead class="bg-emerald-900 text-white text-[10px] uppercase">
+                  <tr>
+                    <th class="py-2 px-2.5">TA &amp; Unit</th>
+                    <th class="py-2 px-2.5">Gelombang</th>
+                    <th class="py-2 px-2.5">Periode Daftar</th>
+                    <th class="py-2 px-2.5 text-right">Kuota / Terisi</th>
+                    <th class="py-2 px-2.5 text-right">Biaya Formulir</th>
+                    <th class="py-2 px-2.5 text-center">Status</th>
+                    <th class="py-2 px-2.5 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="periodsTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+              <div class="flex flex-wrap items-center gap-2">
+                <div>
+                  <h3 class="font-extrabold text-sm text-slate-900">Rincian Skema Biaya &amp; Diskon TA Terpilih (POS Siswa)</h3>
+                  <p class="text-[11px] text-slate-500">Pratinjau read-only tarif dari <b>POS Siswa</b> yang otomatis terpakai saat calon siswa Diterima.</p>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-xl font-bold text-[11px]">
+                  <button type="button" id="posTabMatrixBtn" onclick="setPosPreviewSubTab('matrix')" class="px-3 py-1 rounded-lg bg-white text-emerald-900 shadow-sm">Matriks Tarif</button>
+                  <button type="button" id="posTabDiskonBtn" onclick="setPosPreviewSubTab('diskon')" class="px-3 py-1 rounded-lg text-slate-600">Aturan Diskon (<span id="posDiscTabCount">0</span>)</button>
+                </div>
+                <span id="posPreviewBadge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600">Memeriksa POS Siswa...</span>
+              </div>
+            </div>
+
+            <div id="posPreviewNotice" class="hidden rounded-xl border px-3 py-2 text-[11px]"></div>
+
+            <div id="posPreviewMatrixPane" class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="posOnlyKelasAwalCb" checked onchange="renderPosSchemePreviewForPeriods()" class="rounded border-slate-300 text-emerald-700">
+                  <span>Tampilkan <strong>Kelas Awal</strong> saja (khusus siswa baru SPMB)</span>
+                </label>
+                <span class="text-[10px] text-slate-400">Nominal dalam Rupiah (Rp)</span>
+              </div>
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-[11px] text-left border-collapse">
+                  <thead id="posSchemePreviewHead" class="bg-slate-800 text-white text-[10px] uppercase"></thead>
+                  <tbody id="posSchemePreviewBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="posPreviewDiskonPane" class="hidden">
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-[11px] text-left border-collapse">
+                  <thead class="bg-slate-800 text-white text-[10px] uppercase">
+                    <tr>
+                      <th class="py-2 px-2.5">Jenis Diskon</th>
+                      <th class="py-2 px-2.5">Kriteria / Masa Kerja</th>
+                      <th class="py-2 px-2.5">Unit Sekolah</th>
+                      <th class="py-2 px-2.5">Potongan per Target Biaya</th>
+                    </tr>
+                  </thead>
+                  <tbody id="posDiscountPreviewBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 5: PENGATURAN & USER ================= -->
+        <section id="view-settings" class="hidden space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+            <form onsubmit="submitSpmbSettings(event)" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <h3 class="font-extrabold text-sm text-slate-900">Pengaturan Integrasi &amp; Portal Orang Tua</h3>
+                <a id="spmbDbLinkBtn" href="#" target="_blank" class="text-[11px] font-bold text-emerald-700 hover:underline">Buka Spreadsheet DB &rsaquo;</a>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-bold mb-1">Tahun Ajaran Target SPMB</label>
+                  <input id="setTargetTa" type="text" required class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold">
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">Nomor WA Panitia (628...)</label>
+                  <input id="setWaPanitia" type="text" placeholder="6281234567890" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+                </div>
+              </div>
+              <div>
+                <label class="block font-bold mb-1">Link Portal Pendaftaran Orang Tua (Cloudflare / Publik)</label>
+                <input id="setLinkOrtuCloudflare" type="url" placeholder="https://spmb.managementalqalam.workers.dev" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono text-[11px]">
+              </div>
+              <div>
+                <label class="block font-bold mb-1">Info Rekening Transfer Biaya Formulir</label>
+                <input id="setRekeningForm" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+              </div>
+              <div>
+                <label class="block font-bold mb-1">URL Web App SIS Utama (/exec)</label>
+                <input id="setSisUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono text-[11px]">
+              </div>
+              <div>
+                <label class="block font-bold mb-1">URL Web App POS Siswa (/exec)</label>
+                <input id="setPosUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono text-[11px]">
+              </div>
+              <div>
+                <label class="block font-bold mb-1">ID Spreadsheet HRIS Utama</label>
+                <input id="setHrisId" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono text-[11px]">
+              </div>
+              <div class="pt-1 flex justify-end">
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold">Simpan Pengaturan</button>
+              </div>
+            </form>
+
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <h3 class="font-extrabold text-sm text-slate-900">User Panitia SPMB</h3>
+                <button type="button" onclick="openUserModal()" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold text-[11px]">+ User</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-[11px] text-left">
+                  <thead class="bg-slate-50 text-slate-500 border-b">
+                    <tr><th class="py-1.5 px-2">User</th><th class="py-1.5 px-2">Role / Unit</th><th class="py-1.5 px-2 text-center">Aksi</th></tr>
+                  </thead>
+                  <tbody id="usersTableBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL 1: VERIFIKASI FORMULIR & JADWAL OBSERVASI -->
+  <div id="verifyModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3">
+    <form onsubmit="submitVerifyAndSchedule(event)" class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden text-xs">
+      <div class="bg-emerald-950 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-extrabold text-sm">Verifikasi Formulir &amp; Jadwal Observasi</h3>
+        <button type="button" onclick="closeModal('verifyModal')" class="text-emerald-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3 max-h-[78vh] overflow-y-auto">
+        <input id="verIdPendaftar" type="hidden">
+        <div id="verStudentInfoCard" class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1"></div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block font-bold mb-1">Status Formulir</label>
+            <select id="verStatusForm" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold">
+              <option value="Terverifikasi">Terverifikasi (Sah)</option>
+              <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+              <option value="Ditolak">Ditolak</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Biaya Formulir (Rp)</label>
+            <input id="verBiayaForm" type="number" min="0" class="w-full border rounded-xl px-2.5 py-2 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Metode Bayar</label>
+            <select id="verMetodeForm" class="w-full border rounded-xl px-2.5 py-2 bg-white font-semibold">
+              <option value="Transfer Bank">Transfer Bank</option>
+              <option value="Cash">Cash / Tunai</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Keterangan Bukti Bayar</label>
+          <input id="verBuktiKet" type="text" placeholder="Ref transfer / tgl setor / pengirim" class="w-full border rounded-xl px-3 py-2">
+        </div>
+        <div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+          <div class="font-extrabold text-emerald-950 text-[11px] uppercase">Penjadwalan Observasi (Tampil Otomatis ke Orang Tua)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-bold mb-1">Tanggal Observasi *</label>
+              <input id="verTglObs" type="date" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold">
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Jam Observasi</label>
+              <input id="verJamObs" type="text" placeholder="08.00 - 10.00 WIB" class="w-full border rounded-xl px-2.5 py-2 bg-white font-semibold">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-bold mb-1">Lokasi / Ruang</label>
+              <input id="verLokasiObs" type="text" placeholder="Ruang Kelas 1A / Kampus SDIT" class="w-full border rounded-xl px-2.5 py-2 bg-white">
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Pewawancara / Penguji</label>
+              <input id="verPengujiObs" type="text" placeholder="Ustadz/ah Tim SPMB" class="w-full border rounded-xl px-2.5 py-2 bg-white">
+            </div>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Catatan Persiapan untuk Orang Tua</label>
+            <input id="verCatatanJadwal" type="text" placeholder="Misal: Membawa FC KK, Akta Kelahiran &amp; memakai pakaian rapi" class="w-full border rounded-xl px-2.5 py-2 bg-white">
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2">
+        <button type="button" onclick="closeModal('verifyModal')" class="px-4 py-2 rounded-xl border font-bold">Batal</button>
+        <button id="btnSaveVerifySubmit" type="submit" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold">Simpan Verifikasi &amp; Jadwal</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL 2: HASIL OBSERVASI, KELULUSAN & PROMOSI KE SIS + POS -->
+  <div id="obsResultModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3">
+    <form onsubmit="submitObsResultAndPromote(event)" class="bg-white w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden text-xs">
+      <div class="bg-emerald-950 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-extrabold text-sm">Hasil Observasi, Kelulusan &amp; Masuk SIS / POS</h3>
+        <button type="button" onclick="closeModal('obsResultModal')" class="text-emerald-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3 max-h-[78vh] overflow-y-auto">
+        <input id="obsIdPendaftar" type="hidden">
+        <div id="obsStudentHeaderCard" class="p-3 rounded-xl bg-slate-50 border border-slate-200"></div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block font-bold mb-1">Tahun Ajaran</label>
+            <input id="obsTa" type="text" required class="w-full border rounded-xl px-2.5 py-2 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Kelas Tujuan</label>
+            <input id="obsTingkat" type="text" required class="w-full border rounded-xl px-2.5 py-2 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Gelombang</label>
+            <input id="obsGelombang" type="text" required class="w-full border rounded-xl px-2.5 py-2 font-bold">
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="font-extrabold text-[11px] uppercase text-slate-600">Validasi Privilege Diskon (HRIS &amp; SIS Utama)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-bold mb-1">Pegawai Yayasan (HRIS)</label>
+              <select id="obsPegawaiSelect" onchange="onObsPegawaiChange()" class="w-full border rounded-xl px-2.5 py-2 bg-white font-semibold"></select>
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Saudara Kandung Aktif (SIS)</label>
+              <select id="obsSaudaraSelect" class="w-full border rounded-xl px-2.5 py-2 bg-white font-semibold"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block font-bold mb-1">Status Seleksi *</label>
+            <select id="obsStatusSeleksi" class="w-full border rounded-xl px-2.5 py-2 bg-white font-extrabold">
+              <option value="Terjadwal">Terjadwal</option>
+              <option value="Lulus Observasi">Lulus Observasi</option>
+              <option value="Cadangan">Cadangan</option>
+              <option value="Tidak Diterima">Tidak Diterima</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Nilai / Skor Observasi</label>
+            <input id="obsNilai" type="text" placeholder="Baik / 88" class="w-full border rounded-xl px-2.5 py-2">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Catatan Negosiasi Yatim</label>
+            <input id="obsNegoYatim" type="text" placeholder="Jika anak yatim..." class="w-full border rounded-xl px-2.5 py-2">
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Catatan Hasil Observasi &amp; Wawancara</label>
+          <input id="obsCatatan" type="text" placeholder="Ringkasan hasil tes kematangan/bacaan/wawancara" class="w-full border rounded-xl px-3 py-2">
+        </div>
+
+        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 font-bold cursor-pointer">
+          <input id="obsAutoPromoteCb" type="checkbox" checked class="rounded border-amber-400">
+          <span>Jika status <strong>Lulus Observasi</strong>: otomatis pindahkan ke <strong>DB_Siswa (SIS Utama)</strong> &amp; buat tagihan <strong>Tahunan + SPP Juli</strong> di <strong>POS Siswa</strong></span>
+        </label>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2">
+        <button type="button" onclick="closeModal('obsResultModal')" class="px-4 py-2 rounded-xl border font-bold">Batal</button>
+        <button id="btnSaveObsResult" type="submit" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold">Simpan Hasil Seleksi</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL 3: TAMBAH / EDIT PENDAFTAR MANUAL -->
+  <div id="applicantModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3">
+    <form onsubmit="submitApplicantModal(event)" class="bg-white w-full max-w-2xl max-h-[90vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden text-xs">
+      <div class="bg-emerald-950 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
+        <h3 class="font-extrabold text-sm">Formulir Pendaftar SPMB (Input Panitia)</h3>
+        <button type="button" onclick="closeModal('applicantModal')" class="text-emerald-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3 overflow-y-auto">
+        <input id="appId" type="hidden">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div><label class="block font-bold mb-1">Tahun Ajaran</label><input id="appTa" type="text" required class="w-full border rounded-xl px-2.5 py-2 font-bold"></div>
+          <div><label class="block font-bold mb-1">Unit Sekolah *</label><select id="appUnit" required class="w-full border rounded-xl px-2.5 py-2 bg-white font-semibold"></select></div>
+          <div><label class="block font-bold mb-1">Kelas Tujuan</label><input id="appTingkat" type="text" placeholder="Kelas 1 / Kelas 7" class="w-full border rounded-xl px-2.5 py-2"></div>
+          <div><label class="block font-bold mb-1">Gelombang</label><input id="appGelombang" type="text" value="Gelombang 1" class="w-full border rounded-xl px-2.5 py-2 font-semibold"></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <div class="sm:col-span-2"><label class="block font-bold mb-1">Nama Lengkap *</label><input id="appNama" type="text" required class="w-full border rounded-xl px-2.5 py-2 font-bold"></div>
+          <div><label class="block font-bold mb-1">L/P</label><select id="appJk" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></div>
+          <div><label class="block font-bold mb-1">Tanggal Lahir *</label><input id="appTglLahir" type="date" required class="w-full border rounded-xl px-2.5 py-2"></div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div><label class="block font-bold mb-1">Tempat Lahir</label><input id="appTempatLahir" type="text" class="w-full border rounded-xl px-2.5 py-2"></div>
+          <div><label class="block font-bold mb-1">NIK Calon Siswa</label><input id="appNik" type="text" class="w-full border rounded-xl px-2.5 py-2"></div>
+          <div><label class="block font-bold mb-1">Asal Sekolah (TK/SD)</label><input id="appAsalSekolah" type="text" class="w-full border rounded-xl px-2.5 py-2"></div>
+          <div><label class="block font-bold mb-1">Ukuran Seragam</label><input id="appSeragam" type="text" placeholder="S / M / L / XL" class="w-full border rounded-xl px-2.5 py-2"></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div><label class="block font-bold mb-1">Nama Ayah</label><input id="appAyah" type="text" class="w-full border rounded-xl px-2.5 py-2"></div>
+          <div><label class="block font-bold mb-1">Nama Ibu</label><input id="appIbu" type="text" class="w-full border rounded-xl px-2.5 py-2"></div>
+          <div><label class="block font-bold mb-1">No. WhatsApp Utama *</label><input id="appWa" type="text" required placeholder="08..." class="w-full border rounded-xl px-2.5 py-2 font-bold"></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div><label class="block font-bold mb-1">Status Ayah</label><select id="appStatusAyah" class="w-full border rounded-xl px-2.5 py-2 bg-white"><option value="Hidup">Hidup</option><option value="Wafat">Wafat</option></select></div>
+          <div><label class="block font-bold mb-1">Status Ibu</label><select id="appStatusIbu" class="w-full border rounded-xl px-2.5 py-2 bg-white"><option value="Hidup">Hidup</option><option value="Wafat">Wafat</option></select></div>
+          <div><label class="block font-bold mb-1">Alamat Lengkap</label><input id="appAlamat" type="text" class="w-full border rounded-xl px-2.5 py-2"></div>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2 shrink-0">
+        <button type="button" onclick="closeModal('applicantModal')" class="px-4 py-2 rounded-xl border font-bold">Batal</button>
+        <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold">Simpan Data Pendaftar</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL 4: PERIODE & GELOMBANG -->
+  <div id="periodModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3">
+    <form onsubmit="submitPeriodModal(event)" class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden text-xs">
+      <div class="bg-emerald-950 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-extrabold text-sm">Periode &amp; Gelombang SPMB</h3>
+        <button type="button" onclick="closeModal('periodModal')" class="text-emerald-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3">
+        <input id="perId" type="hidden">
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-bold mb-1">Tahun Ajaran</label><input id="perTa" type="text" required class="w-full border rounded-xl px-2.5 py-2 font-bold"></div>
+          <div><label class="block font-bold mb-1">Unit Sekolah</label><select id="perUnit" required class="w-full border rounded-xl px-2.5 py-2 bg-white font-semibold"></select></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-bold mb-1">Nama Gelombang *</label><input id="perGel" type="text" required placeholder="Gelombang 1" class="w-full border rounded-xl px-2.5 py-2 font-bold"></div>
+          <div><label class="block font-bold mb-1">Status</label><select id="perStatus" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold"><option value="Aktif">Aktif</option><option value="Tutup">Tutup</option></select></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-bold mb-1">Tanggal Buka</label><input id="perMulai" type="date" class="w-full border rounded-xl px-2.5 py-2"></div>
+          <div><label class="block font-bold mb-1">Tanggal Tutup</label><input id="perSelesai" type="date" class="w-full border rounded-xl px-2.5 py-2"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-bold mb-1">Kuota Siswa</label><input id="perKuota" type="number" min="0" required class="w-full border rounded-xl px-2.5 py-2 font-bold"></div>
+          <div><label class="block font-bold mb-1">Biaya Formulir (Rp)</label><input id="perBiaya" type="number" min="0" required class="w-full border rounded-xl px-2.5 py-2 font-bold"></div>
+        </div>
+        <div><label class="block font-bold mb-1">Catatan</label><input id="perCat" type="text" class="w-full border rounded-xl px-2.5 py-2"></div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2">
+        <button type="button" onclick="closeModal('periodModal')" class="px-4 py-2 rounded-xl border font-bold">Batal</button>
+        <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold">Simpan</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL 5: USER PANITIA -->
+  <div id="userModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3">
+    <form onsubmit="submitSpmbUserModal(event)" class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden text-xs">
+      <div class="bg-emerald-950 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-extrabold text-sm">Akun User Panitia SPMB</h3>
+        <button type="button" onclick="closeModal('userModal')" class="text-emerald-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3">
+        <input id="usrId" type="hidden">
+        <div><label class="block font-bold mb-1">Username</label><input id="usrName" type="text" required class="w-full border rounded-xl px-3 py-2 font-bold"></div>
+        <div><label class="block font-bold mb-1">Nama Lengkap</label><input id="usrFull" type="text" required class="w-full border rounded-xl px-3 py-2"></div>
+        <div><label class="block font-bold mb-1">Password Baru (kosongkan jika tidak ubah)</label><input id="usrPass" type="password" class="w-full border rounded-xl px-3 py-2"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-bold mb-1">Role</label><select id="usrRole" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold"><option value="SUPER_ADMIN">SUPER_ADMIN</option><option value="PANITIA">PANITIA</option><option value="PENGUJI">PENGUJI</option></select></div>
+          <div><label class="block font-bold mb-1">Status</label><select id="usrStatus" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold"><option value="Aktif">Aktif</option><option value="Nonaktif">Nonaktif</option></select></div>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2">
+        <button type="button" onclick="closeModal('userModal')" class="px-4 py-2 rounded-xl border font-bold">Batal</button>
+        <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold">Simpan User</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL 6: EDIT / CATAT PEMBAYARAN FORMULIR -->
+  <div id="formulirPayModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3">
+    <form onsubmit="submitFormulirPayModal(event)" class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden text-xs">
+      <div class="bg-emerald-950 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-extrabold text-sm">Catat / Edit Pembayaran Formulir</h3>
+        <button type="button" onclick="closeModal('formulirPayModal')" class="text-emerald-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3">
+        <input id="frmPayId" type="hidden">
+        <div id="frmPayStuInfo" class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 font-bold text-emerald-950">-</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold mb-1">Status Formulir</label>
+            <select id="frmPayStatus" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold">
+              <option value="Terverifikasi">Terverifikasi (Sudah Bayar)</option>
+              <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+              <option value="Ditolak">Ditolak</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Tanggal Bayar / Verifikasi</label>
+            <input id="frmPayTgl" type="date" class="w-full border rounded-xl px-2.5 py-2">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold mb-1">Nominal Formulir (Rp)</label>
+            <input id="frmPayNominal" type="number" min="0" required class="w-full border rounded-xl px-2.5 py-2 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Metode Pembayaran</label>
+            <select id="frmPayMetode" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold">
+              <option value="Transfer Bank">Transfer Bank</option>
+              <option value="Cash">Cash / Tunai</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Keterangan / Rekening / Ref</label>
+          <input id="frmPayKet" type="text" placeholder="Contoh: Transfer BSI / Tunai di Kasir" class="w-full border rounded-xl px-3 py-2">
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2">
+        <button type="button" onclick="closeModal('formulirPayModal')" class="px-4 py-2 rounded-xl border font-bold">Batal</button>
+        <button id="btnSaveFrmPay" type="submit" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold">Simpan Pembayaran</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL 7: UPLOAD MASSAL PENDAFTAR SPMB VIA EXCEL -->
+  <div id="bulkSpmbModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-5xl max-h-[92vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden text-xs">
+      <div class="bg-emerald-950 text-white px-5 py-3.5 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h3 class="font-extrabold text-sm">Upload Massal Data Pendaftar SPMB (.xlsx)</h3>
+          <div class="text-[11px] text-emerald-200/90 mt-0.5">Mendukung data existing (Lulus Observasi &amp; Bayar Formulir) maupun data susulan (Menunggu / Terjadwal) secara bertahap.</div>
+        </div>
+        <button type="button" onclick="closeModal('bulkSpmbModal')" class="text-emerald-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 sm:p-5 space-y-3 overflow-y-auto flex-1">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="rounded-2xl border border-sky-200 bg-sky-50/70 p-3.5 space-y-2">
+            <div class="font-extrabold text-sky-950">Langkah 1 &bull; Download Template Excel SPMB</div>
+            <p class="text-[11px] text-sky-900 leading-relaxed">Template berisi contoh isian, daftar kolom lengkap (biodata, formulir, status observasi, status yatim/anak karyawan/saudara), dan sheet referensi periode.</p>
+            <button type="button" onclick="downloadBulkSpmbTemplate()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold flex items-center gap-1.5 text-[11px]">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Download Template Pendaftar (.xlsx)</span>
+            </button>
+          </div>
+          <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 space-y-2">
+            <div class="font-extrabold text-emerald-950">Langkah 2 &bull; Pilih File Excel Hasil Isian</div>
+            <input id="bulkSpmbFileInput" type="file" accept=".xlsx,.xls" onchange="handleBulkSpmbFileSelect(event)" class="w-full text-[11px] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:font-bold file:bg-emerald-700 file:text-white hover:file:bg-emerald-800 cursor-pointer">
+            <label class="inline-flex items-start gap-2 pt-1 cursor-pointer text-[11px] font-bold text-emerald-950">
+              <input id="bulkSpmbAutoPromoteChk" type="checkbox" checked class="mt-0.5 rounded border-emerald-400 text-emerald-700">
+              <span>Otomatis pindahkan yang berstatus <strong>Lulus Observasi</strong> ke SIS Utama (`DB_Siswa`) &amp; buatkan tagihan Daftar Ulang + SPP Juli di POS Siswa</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="bulkSpmbStatsStrip" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        <div id="bulkSpmbWarnBox" class="hidden rounded-2xl border border-rose-200 bg-rose-50 p-3 text-[11px] text-rose-900 space-y-1 max-h-32 overflow-y-auto"></div>
+        <div id="bulkSpmbProgressBox" class="hidden rounded-2xl border border-amber-300 bg-amber-50 p-3 space-y-1.5">
+          <div id="bulkSpmbProgressText" class="font-extrabold text-amber-950 text-[11px]">Memproses...</div>
+          <div class="w-full h-2 rounded-full bg-amber-200 overflow-hidden"><div id="bulkSpmbProgressBar" class="h-full bg-emerald-600 transition-all" style="width:0%"></div></div>
+        </div>
+
+        <div class="overflow-x-auto max-h-64 rounded-2xl border border-slate-200">
+          <table class="w-full text-[11px] text-left">
+            <thead class="bg-slate-50 text-[10px] uppercase text-slate-500 border-b sticky top-0">
+              <tr>
+                <th class="py-2 px-2.5">#</th>
+                <th class="py-2 px-2.5">Nama Calon Siswa</th>
+                <th class="py-2 px-2.5">Unit &amp; Gelombang</th>
+                <th class="py-2 px-2.5">Formulir</th>
+                <th class="py-2 px-2.5">Status Seleksi</th>
+                <th class="py-2 px-2.5">Privilege / Diskon</th>
+                <th class="py-2 px-2.5">No. WA</th>
+              </tr>
+            </thead>
+            <tbody id="bulkSpmbPreviewBody" class="divide-y divide-slate-100">
+              <tr><td colspan="7" class="py-8 text-center text-slate-400">Pilih file Excel hasil isian di atas untuk melihat pratinjau data.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <span id="bulkSpmbFooterNote" class="text-[11px] text-slate-500">Data yang sama (duplikat NIK atau Nama + Unit + Tgl Lahir) otomatis dilewati.</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeModal('bulkSpmbModal')" class="px-4 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-700 hover:bg-slate-100">Tutup</button>
+          <button type="button" id="btnSubmitBulkSpmb" onclick="submitBulkSpmbUpload()" disabled class="px-4 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold">Upload Data Pendaftar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SPMB_SESSION_KEY = 'AL_QALAM_SPMB_USER_V1';
+    let spmbState = {
+      user: null,
+      spmbSpreadsheetUrl: '',
+      parentPortalUrl: 'https://spmb.managementalqalam.workers.dev',
+      gasParentPortalUrl: '',
+      sisConnected: false,
+      posConnected: false,
+      posSource: '',
+      posSchemeColumns: [],
+      posSchemes: [],
+      posDiscounts: [],
+      units: ['TKIT Al Qalam', 'SDIT Al Qalam', 'SMPIT Al Qalam', 'SMAIT Al Qalam', 'Pondok Pesantren Al Qalam'],
+      sisStudents: [],
+      hrisEmployees: [],
+      academicYearsList: ['2027/2028'],
+      targetTA: '2027/2028',
+      periods: [],
+      applicants: [],
+      users: [],
+      settings: {}
+    };
+    let currentView = 'dashboard';
+
+    const DEFAULT_SPMB_API_URL = 'https://script.google.com/macros/s/AKfycbybIeWSSK7qJr5f11THgXXHj9eMI-QriRID0h90WPZtTk3SmbJeZeROkDTTrhhwFNHv/exec';
+    const STORAGE_SPMB_API = 'ALQALAM_SPMB_API_URL_V1';
+
+    function isRunningInsideGasSpmb() {
+      return typeof google !== 'undefined' && google.script && google.script.run;
+    }
+
+    function getSpmbApiUrl() {
+      try {
+        const saved = localStorage.getItem(STORAGE_SPMB_API);
+        if (saved && /^https?:\/\//i.test(saved.trim())) return saved.trim();
+      } catch (e) {}
+      return DEFAULT_SPMB_API_URL;
+    }
+
+    function callSpmbApi(fnName, args) {
+      if (isRunningInsideGasSpmb()) {
+        return new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler(res => {
+              if (res && res.success === false && res.error) reject(new Error(res.error));
+              else resolve(res);
+            })
+            .withFailureHandler(err => reject(new Error(err && err.message ? err.message : String(err))))
+            [fnName](...(args || []));
+        });
+      }
+      const apiUrl = getSpmbApiUrl();
+      if (!apiUrl) {
+        return Promise.reject(new Error('URL Web App GAS SPMB (/exec) belum diatur. Isi URL pada form Login terlebih dahulu.'));
+      }
+      return fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ fn: fnName, args: args || [] })
+      }).then(r => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }).then(res => {
+        if (res && res.success === false && res.error) throw new Error(res.error);
+        return res;
+      });
+    }
+
+    function escHtml(s) {
+      return String(s === undefined || s === null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatRp(n) {
+      const num = Math.round(Number(n) || 0);
+      return (num < 0 ? '-Rp ' : 'Rp ') + Math.abs(num).toLocaleString('id-ID');
+    }
+
+    function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+    function toggleMobileNav() { document.getElementById('sidebarNavWrap')?.classList.toggle('hidden'); }
+
+    function setSidebarCollapsed(collapsed) {
+      const aside = document.getElementById('appSidebar');
+      const icon = document.getElementById('iconToggleSidebar');
+      if (aside) aside.classList.toggle('hidden', !!collapsed);
+      if (icon) icon.setAttribute('data-lucide', collapsed ? 'panel-left-open' : 'panel-left-close');
+      try { localStorage.setItem('AL_QALAM_SIDEBAR_HIDDEN_SPMB', collapsed ? '1' : '0'); } catch (e) {}
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function toggleSidebar() {
+      const aside = document.getElementById('appSidebar');
+      setSidebarCollapsed(!(aside && aside.classList.contains('hidden')));
+    }
+
+    function initSidebarState() {
+      try { setSidebarCollapsed(localStorage.getItem('AL_QALAM_SIDEBAR_HIDDEN_SPMB') === '1'); } catch (e) {}
+    }
+
+    function toggleSpmbPasswordVisibility() {
+      const inp = document.getElementById('loginPassword');
+      const eye = document.getElementById('loginEyeIcon');
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      if (eye) eye.setAttribute('data-lucide', show ? 'eye-off' : 'eye');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function clearLoginFormInputs() {
+      const u = document.getElementById('loginUsername');
+      const p = document.getElementById('loginPassword');
+      const err = document.getElementById('loginErrorBox');
+      const eye = document.getElementById('loginEyeIcon');
+      if (u) u.value = '';
+      if (p) { p.value = ''; p.type = 'password'; }
+      if (err) { err.textContent = ''; err.classList.add('hidden'); }
+      if (eye) eye.setAttribute('data-lucide', 'eye');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function idbGetCacheSpmb_(k) {
+      return new Promise(resolve => {
+        try {
+          if (!window.indexedDB) return resolve(null);
+          const req = indexedDB.open('ALQALAM_MOD_CACHE_V1', 1);
+          req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('snap')) req.result.createObjectStore('snap'); };
+          req.onerror = () => resolve(null);
+          req.onsuccess = () => {
+            try {
+              const tx = req.result.transaction('snap', 'readonly');
+              const g = tx.objectStore('snap').get(k);
+              g.onsuccess = () => { try { req.result.close(); } catch (e) {} resolve(g.result || null); };
+              g.onerror = () => { try { req.result.close(); } catch (e) {} resolve(null); };
+            } catch (e) { resolve(null); }
+          };
+        } catch (e) { resolve(null); }
+      });
+    }
+    function idbPutCacheSpmb_(k, val) {
+      return new Promise(resolve => {
+        try {
+          if (!window.indexedDB) return resolve(false);
+          const req = indexedDB.open('ALQALAM_MOD_CACHE_V1', 1);
+          req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('snap')) req.result.createObjectStore('snap'); };
+          req.onerror = () => resolve(false);
+          req.onsuccess = () => {
+            try {
+              const tx = req.result.transaction('snap', 'readwrite');
+              tx.objectStore('snap').put(val, k);
+              tx.oncomplete = () => { try { req.result.close(); } catch (e) {} resolve(true); };
+              tx.onerror = () => { try { req.result.close(); } catch (e) {} resolve(false); };
+            } catch (e) { resolve(false); }
+          };
+        } catch (e) { resolve(false); }
+      });
+    }
+
+    async function handleSpmbLogin(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('loginErrorBox');
+      const btn = document.getElementById('btnLoginSubmit');
+      errBox.classList.add('hidden');
+      const u = document.getElementById('loginUsername').value.trim();
+      const p = document.getElementById('loginPassword').value.trim();
+      btn.disabled = true;
+      btn.innerHTML = `<span class="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span> <span>Memverifikasi &amp; Memuat...</span>`;
+      try {
+        if (!isRunningInsideGasSpmb()) {
+          const gInp = document.getElementById('loginGasUrlInput')?.value.trim();
+          if (gInp) localStorage.setItem(STORAGE_SPMB_API, gInp);
+        }
+        const SPMB_IDB_KEY = 'ALQALAM_SPMB_SNAP_V1';
+        const snap = await idbGetCacheSpmb_(SPMB_IDB_KEY);
+        const clientVer = (snap && snap.dataVersion && snap.data && (Date.now() - (snap.savedAt || 0) < 900000)) ? snap.dataVersion : '';
+        const res = await callSpmbApi('loginSpmbApp', [u, p, true, clientVer]);
+        spmbState.user = res.user;
+        try { sessionStorage.setItem(SPMB_SESSION_KEY, JSON.stringify(res.user)); } catch (ex) {}
+        let bootData = res.initialData || null;
+        if (bootData && bootData.unchanged) {
+          bootData = (snap && snap.data) ? snap.data : null;
+        } else if (bootData && bootData.success && bootData.dataVersion) {
+          idbPutCacheSpmb_(SPMB_IDB_KEY, { dataVersion: bootData.dataVersion, savedAt: Date.now(), data: bootData });
+        }
+        await enterSpmbApp(bootData);
+      } catch (err) {
+        errBox.textContent = err.message || 'Gagal login.';
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Masuk ke Panel SPMB</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+    }
+
+    async function enterSpmbApp(preloadedData) {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      initSidebarState();
+      const nm = spmbState.user?.Nama_Lengkap || 'Admin';
+      document.getElementById('sidebarUserName').innerText = nm;
+      document.getElementById('sidebarUserRole').innerText = spmbState.user?.Role || 'PANITIA';
+      document.getElementById('sidebarUserInitial').innerText = nm.slice(0, 2).toUpperCase();
+      if (preloadedData && preloadedData.success) {
+        Object.assign(spmbState, preloadedData);
+        populateGlobalSelectors();
+        updateConnBadge();
+      } else {
+        await reloadSpmbData(false, true);
+      }
+      switchSpmbView('dashboard');
+    }
+
+    function logoutSpmb() {
+      try { sessionStorage.removeItem(SPMB_SESSION_KEY); } catch (e) {}
+      spmbState.user = null;
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+      clearLoginFormInputs();
+    }
+
+    async function reloadSpmbData(showToast, forceFull) {
+      try {
+        if (forceFull || !spmbState.units.length) {
+          const snap = !showToast ? await idbGetCacheSpmb_('ALQALAM_SPMB_SNAP_V1') : null;
+          const clientVer = (!showToast && snap && snap.dataVersion && snap.data && (Date.now() - (snap.savedAt || 0) < 900000)) ? snap.dataVersion : '';
+          let data = await callSpmbApi('getInitialSpmbAppData', [!!showToast, clientVer]);
+          if (data && data.unchanged && snap && snap.data) {
+            data = snap.data;
+          } else if (data && data.unchanged) {
+            data = await callSpmbApi('getInitialSpmbAppData', [true, '']);
+          } else if (data && data.dataVersion) {
+            idbPutCacheSpmb_('ALQALAM_SPMB_SNAP_V1', { dataVersion: data.dataVersion, savedAt: Date.now(), data });
+          }
+          Object.assign(spmbState, data);
+        } else {
+          const op = await callSpmbApi('getSpmbOperationalData', []);
+          Object.assign(spmbState, op);
+        }
+        populateGlobalSelectors();
+        updateConnBadge();
+        renderCurrentView();
+        if (showToast) alert(`Sinkronisasi selesai (${spmbState.applicants.length} pendaftar).`);
+      } catch (err) {
+        alert('Gagal memuat data SPMB: ' + (err.message || err));
+      }
+    }
+
+    function updateConnBadge() {
+      const dot = document.getElementById('sisConnDot');
+      const lbl = document.getElementById('sisConnLabel');
+      if (spmbState.sisConnected) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+        lbl.textContent = `SIS OK (${spmbState.sisStudents.length}) • HRIS (${spmbState.hrisEmployees.length})`;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        lbl.textContent = 'Cek URL SIS/HRIS di Pengaturan';
+      }
+      const needVer = (spmbState.applicants || []).filter(a => a.Status_Formulir === 'Menunggu Verifikasi').length;
+      const b = document.getElementById('navVerifyBadge');
+      if (b) {
+        b.textContent = String(needVer);
+        b.classList.toggle('hidden', needVer === 0);
+      }
+    }
+
+    function populateGlobalSelectors() {
+      const taSel = document.getElementById('globalTaFilter');
+      const prevTa = taSel.value || spmbState.targetTA;
+      const tas = Array.from(new Set([...(spmbState.academicYearsList || []), spmbState.targetTA || '2027/2028'])).sort();
+      taSel.innerHTML = `<option value="ALL">Semua TA</option>` + tas.map(t => `<option value="${escHtml(t)}">${escHtml(t)}</option>`).join('');
+      taSel.value = tas.includes(prevTa) ? prevTa : (spmbState.targetTA || tas[0]);
+
+      const uSel = document.getElementById('globalUnitFilter');
+      const prevU = uSel.value || 'ALL';
+      const units = spmbState.units || [];
+      uSel.innerHTML = `<option value="ALL">Semua Unit</option>` + units.map(u => `<option value="${escHtml(u)}">${escHtml(u)}</option>`).join('');
+      uSel.value = prevU;
+    }
+
+    function switchSpmbView(viewName) {
+      currentView = viewName;
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('view-' + viewName)?.classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const isAct = b.getAttribute('data-nav') === viewName;
+        b.className = `nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition ${isAct ? 'bg-amber-400 text-emerald-950 font-extrabold shadow' : 'text-emerald-100/85 hover:bg-emerald-800/60'}`;
+      });
+      const titles = {
+        dashboard: ['Dashboard SPMB & Kuota', 'Ringkasan pendaftar, verifikasi formulir, jadwal observasi & keterisian kuota'],
+        formulir: ['Penerimaan Uang Formulir SPMB', 'Catat & pantau pembayaran uang formulir pendaftaran (Cash / Transfer Bank) per unit & gelombang'],
+        verify: ['Verifikasi Formulir & Jadwal Observasi', 'Validasi pembayaran formulir & tetapkan jadwal observasi calon siswa'],
+        applicants: ['Data Pendaftar & Kelulusan', 'Input hasil observasi, cek privilege HRIS/SIS, dan kirim Lulus Observasi ke SIS & POS'],
+        periods: ['Periode, Gelombang & Biaya Formulir', 'Atur kuota penerimaan per unit dan biaya formulir pendaftaran'],
+        settings: ['Pengaturan Integrasi & User', 'Koneksi SIS Utama, POS Siswa, HRIS Utama, dan user panitia SPMB']
+      };
+      const t = titles[viewName] || titles.dashboard;
+      document.getElementById('pageHeaderTitle').innerText = t[0];
+      document.getElementById('pageHeaderSubtitle').innerText = t[1];
+      renderCurrentView();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function getFilteredApplicants() {
+      const ta = document.getElementById('globalTaFilter')?.value || 'ALL';
+      const u = document.getElementById('globalUnitFilter')?.value || 'ALL';
+      return (spmbState.applicants || []).filter(a => {
+        if (ta !== 'ALL' && String(a.Tahun_Ajaran || '') !== ta) return false;
+        if (u !== 'ALL' && String(a.Unit_Sekolah || '') !== u) return false;
+        return true;
+      });
+    }
+
+    function getResolvedParentPortalUrl() {
+      return String(
+        spmbState.settings?.LINK_ORTU_CLOUDFLARE ||
+        spmbState.parentPortalUrl ||
+        'https://spmb.managementalqalam.workers.dev'
+      ).trim();
+    }
+
+    function fallbackCopyTextToClipboard(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return Boolean(ok);
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function copyParentPortalLink() {
+      const link = getResolvedParentPortalUrl();
+      if (!link) {
+        alert('Link portal orang tua belum tersedia.');
+        return;
+      }
+
+      let copied = false;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(link);
+          copied = true;
+        } catch (errClip) {
+          copied = false;
+        }
+      }
+      if (!copied) {
+        copied = fallbackCopyTextToClipboard(link);
+      }
+
+      if (copied) {
+        const lbl = document.getElementById('btnCopyParentLinkLabel');
+        if (lbl) {
+          lbl.textContent = '✓ Tersalin!';
+          setTimeout(() => { lbl.textContent = 'Salin Link Ortu'; }, 2200);
+        }
+        alert('Link Pendaftaran Orang Tua berhasil disalin:\n' + link);
+      } else {
+        window.prompt('Salin link Pendaftaran Orang Tua berikut (Ctrl+C / Salin):', link);
+      }
+    }
+
+    function renderCurrentView() {
+      if (currentView === 'dashboard') renderDashboardView();
+      else if (currentView === 'formulir') renderFormulirView();
+      else if (currentView === 'verify') renderVerifyView();
+      else if (currentView === 'applicants') renderApplicantsView();
+      else if (currentView === 'periods') renderPeriodsView();
+      else if (currentView === 'settings') renderSettingsView();
+    }
+
+    function renderDashboardView() {
+      const list = getFilteredApplicants();
+      const linkEl = document.getElementById('dashParentLinkPreview');
+      if (linkEl) linkEl.textContent = getResolvedParentPortalUrl();
+
+      const needVerify = list.filter(a => a.Status_Formulir === 'Menunggu Verifikasi').length;
+      const scheduled = list.filter(a => a.Status_Seleksi === 'Terjadwal').length;
+      const lulus = list.filter(a => a.Status_Seleksi === 'Lulus Observasi').length;
+      const migrated = list.filter(a => a.Status_Migrasi_SIS === 'Sudah').length;
+      const formPaid = list.filter(a => a.Status_Formulir === 'Terverifikasi').reduce((s, a) => s + (Number(a.Biaya_Formulir_Nominal) || 0), 0);
+
+      document.getElementById('dashKpiGrid').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-[11px] font-bold text-slate-500">Total Pendaftar</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">${list.length}</div>
+          <div class="text-[10px] text-slate-400 mt-1">Penerimaan formulir sah: ${formatRp(formPaid)}</div>
+        </div>
+        <div onclick="switchSpmbView('verify')" class="cursor-pointer bg-white rounded-2xl border border-amber-200 p-4 shadow-sm hover:border-amber-400">
+          <div class="text-[11px] font-bold text-amber-700">Menunggu Verifikasi Formulir</div>
+          <div class="text-2xl font-extrabold text-amber-900 mt-1">${needVerify}</div>
+          <div class="text-[10px] text-amber-700 mt-1">Klik untuk verifikasi &amp; jadwal observasi</div>
+        </div>
+        <div onclick="switchSpmbView('verify')" class="cursor-pointer bg-white rounded-2xl border border-sky-200 p-4 shadow-sm hover:border-sky-400">
+          <div class="text-[11px] font-bold text-sky-700">Terjadwal Observasi</div>
+          <div class="text-2xl font-extrabold text-sky-900 mt-1">${scheduled}</div>
+          <div class="text-[10px] text-sky-700 mt-1">Menunggu input nilai &amp; kelulusan</div>
+        </div>
+        <div onclick="switchSpmbView('applicants')" class="cursor-pointer bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm hover:border-emerald-400">
+          <div class="text-[11px] font-bold text-emerald-700">Lulus Observasi</div>
+          <div class="text-2xl font-extrabold text-emerald-800 mt-1">${lulus}</div>
+          <div class="text-[10px] text-emerald-700 mt-1">${migrated} sudah masuk DB_Siswa SIS</div>
+        </div>
+      `;
+
+      const ta = document.getElementById('globalTaFilter')?.value || 'ALL';
+      const u = document.getElementById('globalUnitFilter')?.value || 'ALL';
+      const periods = (spmbState.periods || []).filter(p => (ta === 'ALL' || p.Tahun_Ajaran === ta) && (u === 'ALL' || p.Unit_Sekolah === u));
+      document.getElementById('dashQuotaList').innerHTML = periods.length ? periods.map(p => {
+        const count = list.filter(a => a.Unit_Sekolah === p.Unit_Sekolah && a.Gelombang_Daftar === p.Gelombang && a.Status_Seleksi !== 'Tidak Diterima' && a.Status_Formulir !== 'Ditolak').length;
+        const pct = p.Kuota > 0 ? Math.min(100, Math.round((count / p.Kuota) * 100)) : 0;
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+            <div class="flex justify-between font-bold">
+              <span>${escHtml(p.Unit_Sekolah)} &bull; <span class="text-emerald-800">${escHtml(p.Gelombang)}</span></span>
+              <span>${count} / ${p.Kuota} siswa (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-emerald-600" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join('') : `<div class="py-6 text-center text-slate-400">Belum ada periode/gelombang aktif.</div>`;
+
+      const readyMigrate = list.filter(a => a.Status_Seleksi === 'Lulus Observasi' && a.Status_Migrasi_SIS !== 'Sudah').length;
+      const readyPos = list.filter(a => a.Status_Migrasi_SIS === 'Sudah' && a.Status_Tagihan_POS !== 'Sudah').length;
+      document.getElementById('dashTaskSummary').innerHTML = `
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between">
+          <div><div class="font-bold text-amber-950">Verifikasi Bukti Formulir &amp; Jadwal</div><div class="text-[10px] text-amber-800">Pendaftar baru menunggu jadwal observasi</div></div>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-200 text-amber-950 font-extrabold">${needVerify}</span>
+        </div>
+        <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-between">
+          <div><div class="font-bold text-sky-950">Lulus Belum Masuk SIS / POS</div><div class="text-[10px] text-sky-800">Siap dipindah ke DB_Siswa &amp; POS Daftar Ulang</div></div>
+          <span class="px-2.5 py-1 rounded-lg bg-sky-200 text-sky-950 font-extrabold">${readyMigrate + readyPos}</span>
+        </div>
+      `;
+    }
+
+    function renderVerifyView() {
+      const q = String(document.getElementById('verSearchInput')?.value || '').trim().toLowerCase();
+      const stage = document.getElementById('verStageFilter')?.value || 'ACTIVE';
+      const rows = getFilteredApplicants().filter(a => {
+        if (stage === 'NEED_VERIFY' && a.Status_Formulir !== 'Menunggu Verifikasi') return false;
+        if (stage === 'SCHEDULED' && a.Status_Seleksi !== 'Terjadwal') return false;
+        if (stage === 'ACTIVE' && !(a.Status_Formulir === 'Menunggu Verifikasi' || a.Status_Seleksi === 'Terjadwal')) return false;
+        if (q) {
+          const hay = `${a.No_Pendaftaran} ${a.Nama_Lengkap} ${a.Unit_Sekolah} ${a.No_WA_Utama} ${a.Nama_Ayah} ${a.Nama_Ibu}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      document.getElementById('verCountBadge').textContent = `${rows.length} pendaftar`;
+      document.getElementById('verifyTableBody').innerHTML = rows.length ? rows.map(a => {
+        const fBadge = a.Status_Formulir === 'Terverifikasi' ? 'bg-emerald-100 text-emerald-800' : (a.Status_Formulir === 'Ditolak' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-900');
+        const obsTxt = a.Tanggal_Observasi ? `<div class="font-bold text-slate-900">${escHtml(a.Tanggal_Observasi)} ${escHtml(a.Jam_Observasi || '')}</div><div class="text-[10px] text-slate-500">${escHtml(a.Lokasi_Observasi || '-')}</div>` : `<span class="text-slate-400 italic">Belum dijadwalkan</span>`;
+        const buktiHtml = a.Bukti_Bayar_Url ? `<a href="${escHtml(a.Bukti_Bayar_Url)}" target="_blank" class="text-sky-700 font-bold underline">Lihat Bukti</a>` : (a.Bukti_Bayar_Ket ? escHtml(a.Bukti_Bayar_Ket) : '<span class="text-slate-400">-</span>');
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-2.5">
+              <div class="font-extrabold text-emerald-900">${escHtml(a.No_Pendaftaran)} <span class="text-[10px] font-normal text-slate-400">(PIN ${escHtml(a.Pin_Akses)})</span></div>
+              <div class="font-bold text-slate-900">${escHtml(a.Nama_Lengkap)} (${escHtml(a.JK)})</div>
+            </td>
+            <td class="py-2 px-2.5"><div class="font-bold">${escHtml(a.Unit_Sekolah)}</div><div class="text-[10px] text-slate-500">${escHtml(a.Gelombang_Daftar)} &bull; TA ${escHtml(a.Tahun_Ajaran)}</div></td>
+            <td class="py-2 px-2.5"><div class="font-bold">${formatRp(a.Biaya_Formulir_Nominal)} (${escHtml(a.Metode_Bayar_Formulir || 'Transfer')})</div><div class="text-[10px]">${buktiHtml}</div></td>
+            <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${fBadge}">${escHtml(a.Status_Formulir)}</span></td>
+            <td class="py-2 px-2.5">${obsTxt}</td>
+            <td class="py-2 px-2.5 text-center font-bold">${escHtml(a.Status_Seleksi)}</td>
+            <td class="py-2 px-2.5 text-center whitespace-nowrap space-x-1">
+              <button type="button" onclick="openVerifyModal('${escHtml(a.ID_Pendaftar)}')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[10px]">Verif &amp; Jadwal</button>
+              <button type="button" onclick="openObsResultModal('${escHtml(a.ID_Pendaftar)}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[10px]">Hasil &amp; Lulus</button>
+            </td>
+          </tr>
+        `;
+      }).join('') : `<tr><td colspan="7" class="py-8 text-center text-slate-400">Tidak ada pendaftar pada filter antrean ini.</td></tr>`;
+    }
+
+    function renderApplicantsView() {
+      const q = String(document.getElementById('appSearchInput')?.value || '').trim().toLowerCase();
+      const st = document.getElementById('appStatusFilter')?.value || 'ALL';
+      const mig = document.getElementById('appMigrasiFilter')?.value || 'ALL';
+      const rows = getFilteredApplicants().filter(a => {
+        if (st !== 'ALL' && a.Status_Seleksi !== st) return false;
+        if (mig === 'READY_MIGRATE' && !(a.Status_Seleksi === 'Lulus Observasi' && a.Status_Migrasi_SIS !== 'Sudah')) return false;
+        if (mig === 'READY_POS' && !(a.Status_Migrasi_SIS === 'Sudah' && a.Status_Tagihan_POS !== 'Sudah')) return false;
+        if (mig === 'DONE' && !(a.Status_Migrasi_SIS === 'Sudah' && a.Status_Tagihan_POS === 'Sudah')) return false;
+        if (q) {
+          const hay = `${a.No_Pendaftaran} ${a.Nama_Lengkap} ${a.NIK_Siswa} ${a.Asal_Sekolah} ${a.No_WA_Utama}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      document.getElementById('applicantsTableBody').innerHTML = rows.length ? rows.map(a => {
+        const priv = [];
+        if (a.Is_Anak_Karyawan === 'Ya') priv.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold text-[9px]">Anak Karyawan</span>`);
+        if (a.Punya_Saudara_Aktif === 'Ya') priv.push(`<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 font-bold text-[9px]">Saudara Aktif</span>`);
+        if (a.Is_Alumni_AlQalam === 'Ya') priv.push(`<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 font-bold text-[9px]">Alumni Al Qalam</span>`);
+        if (a.Status_Yatim && a.Status_Yatim !== 'Bukan Yatim') priv.push(`<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[9px]">${escHtml(a.Status_Yatim)}</span>`);
+        const selBadge = a.Status_Seleksi === 'Lulus Observasi' ? 'bg-emerald-100 text-emerald-800' : (a.Status_Seleksi === 'Tidak Diterima' ? 'bg-rose-100 text-rose-700' : (a.Status_Seleksi === 'Terjadwal' ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-900'));
+        const sisBadge = a.Status_Migrasi_SIS === 'Sudah' ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[9px]">SIS OK</span>` : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[9px]">SIS Belum</span>`;
+        const posBadge = a.Status_Tagihan_POS === 'Sudah' ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[9px]">POS OK</span>` : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[9px]">POS Belum</span>`;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-2.5"><div class="font-extrabold text-emerald-900">${escHtml(a.No_Pendaftaran)}</div><div class="font-bold text-slate-900">${escHtml(a.Nama_Lengkap)} (${escHtml(a.JK)})</div><div class="text-[10px] text-slate-400">Asal: ${escHtml(a.Asal_Sekolah || '-')}</div></td>
+            <td class="py-2 px-2.5"><div class="font-bold">${escHtml(a.Unit_Sekolah)}</div><div class="text-[10px] text-slate-500">${escHtml(a.Tingkat_Tujuan)} &bull; ${escHtml(a.Gelombang_Daftar)} (${escHtml(a.Tahun_Ajaran)})</div></td>
+            <td class="py-2 px-2.5 space-x-1 space-y-1">${priv.length ? priv.join('') : '<span class="text-slate-400">Reguler</span>'}</td>
+            <td class="py-2 px-2.5"><div class="font-semibold">${escHtml(a.No_WA_Utama || '-')}</div><div class="text-[10px] text-slate-500">${escHtml(a.Nama_Ayah || a.Nama_Ibu || '-')}</div></td>
+            <td class="py-2 px-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${selBadge}">${escHtml(a.Status_Seleksi)}</span></td>
+            <td class="py-2 px-2.5 text-center space-x-1">${sisBadge} ${posBadge}</td>
+            <td class="py-2 px-2.5 text-center whitespace-nowrap space-x-1">
+              <button type="button" onclick="openObsResultModal('${escHtml(a.ID_Pendaftar)}')" class="px-2 py-1 rounded-lg bg-emerald-700 text-white font-bold text-[10px]">Seleksi</button>
+              <button type="button" onclick="openApplicantModal('${escHtml(a.ID_Pendaftar)}')" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-800 font-bold text-[10px]">Edit</button>
+              <button type="button" onclick="deleteApplicantUI('${escHtml(a.ID_Pendaftar)}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold text-[10px]">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('') : `<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada data pendaftar.</td></tr>`;
+    }
+
+    function openVerifyModal(id) {
+      const a = (spmbState.applicants || []).find(x => x.ID_Pendaftar === id);
+      if (!a) return;
+      document.getElementById('verIdPendaftar').value = a.ID_Pendaftar;
+      document.getElementById('verStudentInfoCard').innerHTML = `<div class="font-extrabold text-slate-900">${escHtml(a.No_Pendaftaran)} &bull; ${escHtml(a.Nama_Lengkap)}</div><div class="text-[11px] text-slate-600">${escHtml(a.Unit_Sekolah)} (${escHtml(a.Gelombang_Daftar)}) &bull; WA: ${escHtml(a.No_WA_Utama || '-')}</div>`;
+      document.getElementById('verStatusForm').value = a.Status_Formulir === 'Menunggu Verifikasi' ? 'Terverifikasi' : (a.Status_Formulir || 'Terverifikasi');
+      document.getElementById('verBiayaForm').value = a.Biaya_Formulir_Nominal || 250000;
+      document.getElementById('verMetodeForm').value = a.Metode_Bayar_Formulir || 'Transfer Bank';
+      document.getElementById('verBuktiKet').value = a.Bukti_Bayar_Ket || '';
+      document.getElementById('verTglObs').value = a.Tanggal_Observasi || new Date().toISOString().slice(0, 10);
+      document.getElementById('verJamObs').value = a.Jam_Observasi || '08.00 - 10.00 WIB';
+      document.getElementById('verLokasiObs').value = a.Lokasi_Observasi || `Kampus ${a.Unit_Sekolah}`;
+      document.getElementById('verPengujiObs').value = a.Penguji_Observasi || 'Tim SPMB Al Qalam';
+      document.getElementById('verCatatanJadwal').value = a.Catatan_Jadwal || 'Membawa FC Akta Kelahiran & Kartu Keluarga.';
+      openModal('verifyModal');
+    }
+
+    async function submitVerifyAndSchedule(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSaveVerifySubmit');
+      btn.disabled = true;
+      try {
+        await callSpmbApi('verifyFormulirAndScheduleObs', [{
+          ID_Pendaftar: document.getElementById('verIdPendaftar').value,
+          Status_Formulir: document.getElementById('verStatusForm').value,
+          Biaya_Formulir_Nominal: Number(document.getElementById('verBiayaForm').value) || 0,
+          Metode_Bayar_Formulir: document.getElementById('verMetodeForm').value,
+          Bukti_Bayar_Ket: document.getElementById('verBuktiKet').value.trim(),
+          Verifikator_Formulir: spmbState.user?.Nama_Lengkap || 'Panitia',
+          Tanggal_Observasi: document.getElementById('verTglObs').value,
+          Jam_Observasi: document.getElementById('verJamObs').value.trim(),
+          Lokasi_Observasi: document.getElementById('verLokasiObs').value.trim(),
+          Penguji_Observasi: document.getElementById('verPengujiObs').value.trim(),
+          Catatan_Jadwal: document.getElementById('verCatatanJadwal').value.trim()
+        }]);
+        closeModal('verifyModal');
+        await reloadSpmbData(false, false);
+      } catch (err) { alert(err.message || err); }
+      finally { btn.disabled = false; }
+    }
+
+    function openObsResultModal(id) {
+      const a = (spmbState.applicants || []).find(x => x.ID_Pendaftar === id);
+      if (!a) return;
+      document.getElementById('obsIdPendaftar').value = a.ID_Pendaftar;
+      document.getElementById('obsStudentHeaderCard').innerHTML = `<div class="font-extrabold text-slate-900">${escHtml(a.No_Pendaftaran)} &bull; ${escHtml(a.Nama_Lengkap)} (${escHtml(a.Unit_Sekolah)})</div><div class="text-[11px] text-slate-500">Asal Sekolah: ${escHtml(a.Asal_Sekolah || '-')} &bull; Status Yatim: ${escHtml(a.Status_Yatim || 'Bukan Yatim')}</div>`;
+      document.getElementById('obsTa').value = a.Tahun_Ajaran || spmbState.targetTA;
+      document.getElementById('obsTingkat').value = a.Tingkat_Tujuan || 'Kelas 1';
+      document.getElementById('obsGelombang').value = a.Gelombang_Daftar || 'Gelombang 1';
+
+      const pegSel = document.getElementById('obsPegawaiSelect');
+      pegSel.innerHTML = `<option value="">-- Bukan Anak Pegawai --</option>` + (spmbState.hrisEmployees || []).map(p => `<option value="${escHtml(p.ID_Pegawai)}" ${a.Pegawai_ID_Ortu === p.ID_Pegawai ? 'selected' : ''}>${escHtml(p.Nama_Lengkap)} (${escHtml(p.Unit || '-')} • MK ${p.Masa_Kerja_Tahun} thn)</option>`).join('');
+
+      const sdrSel = document.getElementById('obsSaudaraSelect');
+      sdrSel.innerHTML = `<option value="">-- Tidak Ada Saudara Aktif --</option>` + (spmbState.sisStudents || []).filter(s => !/alumni|lulus/i.test(s.Status_Siswa || '')).map(s => `<option value="${escHtml(s.ID_Siswa)}" ${a.Saudara_ID === s.ID_Siswa ? 'selected' : ''}>${escHtml(s.Nama_Lengkap)} (${escHtml(s.Unit_Sekolah)} • ${escHtml(s.Tingkat_Kelas)})</option>`).join('');
+
+      document.getElementById('obsStatusSeleksi').value = a.Status_Seleksi === 'Menunggu' ? 'Lulus Observasi' : a.Status_Seleksi;
+      document.getElementById('obsNilai').value = a.Nilai_Observasi || '';
+      document.getElementById('obsNegoYatim').value = a.Catatan_Negosiasi_Yatim || '';
+      document.getElementById('obsCatatan').value = a.Catatan_Observasi || '';
+      document.getElementById('obsAutoPromoteCb').checked = true;
+      openModal('obsResultModal');
+    }
+
+    function onObsPegawaiChange() {}
+
+    async function submitObsResultAndPromote(e) {
+      e.preventDefault();
+      const pegId = document.getElementById('obsPegawaiSelect').value;
+      const peg = (spmbState.hrisEmployees || []).find(x => x.ID_Pegawai === pegId);
+      const sdrId = document.getElementById('obsSaudaraSelect').value;
+      const sdr = (spmbState.sisStudents || []).find(x => x.ID_Siswa === sdrId);
+      const btn = document.getElementById('btnSaveObsResult');
+      btn.disabled = true;
+      btn.innerText = 'Menyimpan & Sinkron...';
+      try {
+        const res = await callSpmbApi('saveObservationResultAndPromote', [{
+          ID_Pendaftar: document.getElementById('obsIdPendaftar').value,
+          Tahun_Ajaran: document.getElementById('obsTa').value.trim(),
+          Tingkat_Tujuan: document.getElementById('obsTingkat').value.trim(),
+          Gelombang_Daftar: document.getElementById('obsGelombang').value.trim(),
+          Is_Anak_Karyawan: peg ? 'Ya' : 'Tidak',
+          Pegawai_ID_Ortu: peg ? peg.ID_Pegawai : '',
+          Pegawai_Nama_Ortu: peg ? peg.Nama_Lengkap : '',
+          Masa_Kerja_Tahun: peg ? peg.Masa_Kerja_Tahun : 0,
+          Punya_Saudara_Aktif: sdr ? 'Ya' : 'Tidak',
+          Saudara_ID: sdr ? sdr.ID_Siswa : '',
+          Saudara_Nama: sdr ? sdr.Nama_Lengkap : '',
+          Status_Seleksi: document.getElementById('obsStatusSeleksi').value,
+          Nilai_Observasi: document.getElementById('obsNilai').value.trim(),
+          Catatan_Negosiasi_Yatim: document.getElementById('obsNegoYatim').value.trim(),
+          Catatan_Observasi: document.getElementById('obsCatatan').value.trim(),
+          autoPromote: !!document.getElementById('obsAutoPromoteCb').checked
+        }]);
+        closeModal('obsResultModal');
+        await reloadSpmbData(false, false);
+        if (res.integrationMsg) alert(res.integrationMsg);
+      } catch (err) { alert(err.message || err); }
+      finally { btn.disabled = false; btn.innerText = 'Simpan Hasil Seleksi'; }
+    }
+
+    async function promoteReadyBatchUI() {
+      const ready = getFilteredApplicants().filter(a => a.Status_Seleksi === 'Lulus Observasi' && (a.Status_Migrasi_SIS !== 'Sudah' || a.Status_Tagihan_POS !== 'Sudah'));
+      if (!ready.length) { alert('Semua siswa Lulus Observasi pada filter ini sudah masuk SIS & POS.'); return; }
+      if (!confirm(`Kirim ${ready.length} calon siswa Lulus Observasi ke DB_Siswa (SIS Utama) dan buat tagihan Tahunan + SPP Juli di POS Siswa?`)) return;
+      const btn = document.getElementById('btnBatchPromoteSpmb');
+      btn.disabled = true;
+      try {
+        const res = await callSpmbApi('promoteSpmbApplicantBatch', [ready.map(x => x.ID_Pendaftar), true]);
+        await reloadSpmbData(false, false);
+        alert(`Selesai: ${res.sisOk || 0} siswa masuk SIS Utama, ${res.posOk || 0} tagihan POS dibuat.${res.error ? '\nCatatan: ' + res.error : ''}`);
+      } catch (err) { alert(err.message || err); }
+      finally { btn.disabled = false; }
+    }
+
+    function openApplicantModal(id) {
+      const hit = id ? (spmbState.applicants || []).find(a => a.ID_Pendaftar === id) : null;
+      document.getElementById('appUnit').innerHTML = (spmbState.units || []).map(u => `<option value="${escHtml(u)}">${escHtml(u)}</option>`).join('');
+      document.getElementById('appId').value = hit ? hit.ID_Pendaftar : '';
+      document.getElementById('appTa').value = hit ? hit.Tahun_Ajaran : spmbState.targetTA;
+      if (hit) document.getElementById('appUnit').value = hit.Unit_Sekolah;
+      document.getElementById('appTingkat').value = hit ? hit.Tingkat_Tujuan : '';
+      document.getElementById('appGelombang').value = hit ? hit.Gelombang_Daftar : 'Gelombang 1';
+      document.getElementById('appNama').value = hit ? hit.Nama_Lengkap : '';
+      document.getElementById('appJk').value = hit ? hit.JK : 'L';
+      document.getElementById('appTglLahir').value = hit ? hit.Tgl_Lahir : '';
+      document.getElementById('appTempatLahir').value = hit ? (hit.Tempat_Lahir || '') : '';
+      document.getElementById('appNik').value = hit ? (hit.NIK_Siswa || '') : '';
+      document.getElementById('appAsalSekolah').value = hit ? (hit.Asal_Sekolah || '') : '';
+      document.getElementById('appSeragam').value = hit ? (hit.Ukuran_Seragam || '') : '';
+      document.getElementById('appAyah').value = hit ? (hit.Nama_Ayah || '') : '';
+      document.getElementById('appIbu').value = hit ? (hit.Nama_Ibu || '') : '';
+      document.getElementById('appWa').value = hit ? (hit.No_WA_Utama || '') : '';
+      document.getElementById('appStatusAyah').value = hit ? (hit.Status_Ayah || 'Hidup') : 'Hidup';
+      document.getElementById('appStatusIbu').value = hit ? (hit.Status_Ibu || 'Hidup') : 'Hidup';
+      document.getElementById('appAlamat').value = hit ? (hit.Alamat_Lengkap || '') : '';
+      openModal('applicantModal');
+    }
+
+    async function submitApplicantModal(e) {
+      e.preventDefault();
+      try {
+        await callSpmbApi('saveSpmbApplicantAdmin', [{
+          ID_Pendaftar: document.getElementById('appId').value,
+          Tahun_Ajaran: document.getElementById('appTa').value.trim(),
+          Unit_Sekolah: document.getElementById('appUnit').value,
+          Tingkat_Tujuan: document.getElementById('appTingkat').value.trim(),
+          Gelombang_Daftar: document.getElementById('appGelombang').value.trim(),
+          Nama_Lengkap: document.getElementById('appNama').value.trim(),
+          JK: document.getElementById('appJk').value,
+          Tgl_Lahir: document.getElementById('appTglLahir').value,
+          Tempat_Lahir: document.getElementById('appTempatLahir').value.trim(),
+          NIK_Siswa: document.getElementById('appNik').value.trim(),
+          Asal_Sekolah: document.getElementById('appAsalSekolah').value.trim(),
+          Ukuran_Seragam: document.getElementById('appSeragam').value.trim(),
+          Nama_Ayah: document.getElementById('appAyah').value.trim(),
+          Nama_Ibu: document.getElementById('appIbu').value.trim(),
+          No_WA_Utama: document.getElementById('appWa').value.trim(),
+          Status_Ayah: document.getElementById('appStatusAyah').value,
+          Status_Ibu: document.getElementById('appStatusIbu').value,
+          Alamat_Lengkap: document.getElementById('appAlamat').value.trim()
+        }]);
+        closeModal('applicantModal');
+        await reloadSpmbData(false, false);
+      } catch (err) { alert(err.message || err); }
+    }
+
+    async function deleteApplicantUI(id) {
+      if (!confirm('Hapus data pendaftar ini?')) return;
+      try {
+        await callSpmbApi('deleteSpmbApplicant', [id]);
+        spmbState.applicants = spmbState.applicants.filter(a => a.ID_Pendaftar !== id);
+        renderCurrentView();
+      } catch (err) { alert(err.message || err); }
+    }
+
+    function renderPeriodsView() {
+      const ta = document.getElementById('globalTaFilter')?.value || 'ALL';
+      const u = document.getElementById('globalUnitFilter')?.value || 'ALL';
+      const rows = (spmbState.periods || []).filter(p => (ta === 'ALL' || p.Tahun_Ajaran === ta) && (u === 'ALL' || p.Unit_Sekolah === u));
+      document.getElementById('periodsTableBody').innerHTML = rows.length ? rows.map(p => {
+        const count = (spmbState.applicants || []).filter(a => a.Tahun_Ajaran === p.Tahun_Ajaran && a.Unit_Sekolah === p.Unit_Sekolah && a.Gelombang_Daftar === p.Gelombang && a.Status_Seleksi !== 'Tidak Diterima').length;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-2.5"><div class="font-bold">${escHtml(p.Unit_Sekolah)}</div><div class="text-[10px] text-slate-400">TA ${escHtml(p.Tahun_Ajaran)}</div></td>
+            <td class="py-2 px-2.5 font-extrabold text-emerald-900">${escHtml(p.Gelombang)}</td>
+            <td class="py-2 px-2.5">${escHtml(p.Tanggal_Mulai || '-')} s/d ${escHtml(p.Tanggal_Selesai || '-')}</td>
+            <td class="py-2 px-2.5 text-right font-bold">${count} / ${p.Kuota}</td>
+            <td class="py-2 px-2.5 text-right font-extrabold">${formatRp(p.Biaya_Formulir)}</td>
+            <td class="py-2 px-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.Status_Aktif === 'Aktif' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${escHtml(p.Status_Aktif)}</span></td>
+            <td class="py-2 px-2.5 text-center whitespace-nowrap space-x-1">
+              <button type="button" onclick="openPeriodModal('${escHtml(p.ID_Periode)}')" class="px-2 py-1 rounded bg-amber-50 text-amber-800 font-bold text-[10px]">Edit</button>
+              <button type="button" onclick="deletePeriodUI('${escHtml(p.ID_Periode)}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-bold text-[10px]">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('') : `<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada periode gelombang.</td></tr>`;
+
+      renderPosSchemePreviewForPeriods(ta, u);
+    }
+
+    let posPreviewSubTab = 'matrix';
+
+    function setPosPreviewSubTab(tab) {
+      posPreviewSubTab = tab === 'diskon' ? 'diskon' : 'matrix';
+      const mBtn = document.getElementById('posTabMatrixBtn');
+      const dBtn = document.getElementById('posTabDiskonBtn');
+      const mPane = document.getElementById('posPreviewMatrixPane');
+      const dPane = document.getElementById('posPreviewDiskonPane');
+      if (mBtn && dBtn) {
+        mBtn.className = posPreviewSubTab === 'matrix'
+          ? 'px-3 py-1 rounded-lg bg-white text-emerald-900 shadow-sm'
+          : 'px-3 py-1 rounded-lg text-slate-600';
+        dBtn.className = posPreviewSubTab === 'diskon'
+          ? 'px-3 py-1 rounded-lg bg-white text-emerald-900 shadow-sm'
+          : 'px-3 py-1 rounded-lg text-slate-600';
+      }
+      if (mPane) mPane.classList.toggle('hidden', posPreviewSubTab !== 'matrix');
+      if (dPane) dPane.classList.toggle('hidden', posPreviewSubTab !== 'diskon');
+    }
+
+    function fmtNumNoRp(n) {
+      const val = Number(n) || 0;
+      return val > 0 ? val.toLocaleString('id-ID') : '-';
+    }
+
+    function isKelasAwalSpmbPreview(unitName, tingkatKelas) {
+      const u = String(unitName || '').trim().toUpperCase();
+      const k = String(tingkatKelas || '').trim().toUpperCase();
+      if (!k) return true;
+      if (u.includes('TKIT') || u.includes('TK ')) return ['TK A', 'A', 'KELOMPOK A', 'KB', 'PLAYGROUP', '1'].includes(k);
+      if (u.includes('SDIT') || u.includes('SD ')) return ['1', 'KELAS 1', 'I'].includes(k);
+      if (u.includes('SMPIT') || u.includes('SMP ')) return ['7', 'KELAS 7', 'VII'].includes(k);
+      if (u.includes('SMAIT') || u.includes('SMA ')) return ['10', 'KELAS 10', 'X'].includes(k);
+      if (u.includes('PONDOK') || u.includes('PESANTREN')) return ['1', 'KELAS 1', '7', 'KELAS 7', '10', 'KELAS 10', 'ULA', "I'DAD"].includes(k);
+      return ['1', '7', '10', 'TK A'].includes(k);
+    }
+
+    function renderPosSchemePreviewForPeriods(taArg, uArg) {
+      const ta = taArg || document.getElementById('globalTaFilter')?.value || 'ALL';
+      const u = uArg || document.getElementById('globalUnitFilter')?.value || 'ALL';
+      const badge = document.getElementById('posPreviewBadge');
+      const notice = document.getElementById('posPreviewNotice');
+      const thead = document.getElementById('posSchemePreviewHead');
+      const tbody = document.getElementById('posSchemePreviewBody');
+      const discBody = document.getElementById('posDiscountPreviewBody');
+      const discTabCount = document.getElementById('posDiscTabCount');
+      if (!tbody) return;
+
+      const effectiveTa = ta === 'ALL' ? (spmbState.targetTA || '2027/2028') : ta;
+      const posUrlConfigured = Boolean(String(spmbState.settings?.POS_WEB_APP_URL || '').trim());
+      setPosPreviewSubTab(posPreviewSubTab);
+
+      if (badge) {
+        if (spmbState.posConnected) {
+          badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800';
+          badge.textContent = `Terhubung (${spmbState.posSource || 'POS Siswa'}) • TA ${effectiveTa}`;
+        } else {
+          badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800';
+          badge.textContent = posUrlConfigured ? 'Gagal memuat POS Siswa' : 'URL POS Siswa belum diisi';
+        }
+      }
+
+      if (!spmbState.posConnected) {
+        if (notice) {
+          notice.className = 'rounded-xl border border-amber-200 bg-amber-50 text-amber-900 px-3 py-2 text-[11px]';
+          notice.innerHTML = 'Atur <b>URL Web App POS Siswa (/exec)</b> di menu <b>Pengaturan &amp; User</b> agar pratinjau skema biaya &amp; aturan diskon tampil di sini.';
+          notice.classList.remove('hidden');
+        }
+        if (thead) thead.innerHTML = '';
+        tbody.innerHTML = `<tr><td class="py-4 text-center text-slate-400">Belum terhubung ke server POS Siswa.</td></tr>`;
+        if (discBody) discBody.innerHTML = '';
+        if (discTabCount) discTabCount.textContent = '0';
+        return;
+      }
+
+      const schemesAll = (spmbState.posSchemes || []).filter(s =>
+        (ta === 'ALL' ? s.Tahun_Ajaran === effectiveTa : s.Tahun_Ajaran === ta) &&
+        (u === 'ALL' || !s.Unit_Sekolah || s.Unit_Sekolah === u || s.Unit_Sekolah === 'Semua Unit') &&
+        String(s.Status_Aktif || 'Aktif').trim().toLowerCase() === 'aktif'
+      );
+      const onlyAwal = document.getElementById('posOnlyKelasAwalCb') ? document.getElementById('posOnlyKelasAwalCb').checked : true;
+      const schemes = onlyAwal
+        ? schemesAll.filter(s => isKelasAwalSpmbPreview(s.Unit_Sekolah, s.Tingkat_Kelas))
+        : schemesAll;
+      const effectiveSchemes = schemes.length ? schemes : schemesAll;
+
+      const discountsRaw = (spmbState.posDiscounts || []).filter(d =>
+        (ta === 'ALL' ? d.Tahun_Ajaran === effectiveTa : d.Tahun_Ajaran === ta) &&
+        (u === 'ALL' || !d.Unit_Sekolah || d.Unit_Sekolah === u || d.Unit_Sekolah === 'Semua Unit') &&
+        String(d.Status_Aktif || 'Aktif').trim().toLowerCase() === 'aktif'
+      );
+
+      if (!schemesAll.length) {
+        if (notice) {
+          notice.className = 'rounded-xl border border-sky-200 bg-sky-50 text-sky-900 px-3 py-2 text-[11px]';
+          notice.innerHTML = `Belum ada skema biaya di <b>POS Siswa</b> untuk <b>TA ${escHtml(effectiveTa)}</b>. Buka modul <b>POS Siswa &rarr; Master Skema &amp; Diskon</b>, pilih TA sumber lalu klik <b>Salin TA</b> ke <b>${escHtml(effectiveTa)}</b>.`;
+          notice.classList.remove('hidden');
+        }
+      } else if (notice) {
+        notice.classList.add('hidden');
+      }
+
+      // Bangun kolom matriks dinamis dari DB_Kolom_Skema (fallback dari schemesAll)
+      const colsRaw = (spmbState.posSchemeColumns || []).filter(c =>
+        (!c.Tahun_Ajaran || c.Tahun_Ajaran === effectiveTa) &&
+        String(c.Status_Aktif || 'Aktif').trim().toLowerCase() === 'aktif'
+      ).sort((a, b) => (Number(a.Urutan) || 99) - (Number(b.Urutan) || 99));
+
+      const colMap = new Map();
+      colsRaw.forEach(c => {
+        const k = String(c.Kode_Kategori || c.Kode_Kolom || '').toUpperCase();
+        if (k && !colMap.has(k)) {
+          colMap.set(k, {
+            kode: k,
+            nama: c.Nama_Kolom || k,
+            bedaLp: String(c.Beda_LP || '').toLowerCase() === 'ya' || k.includes('SERAGAM')
+          });
+        }
+      });
+      effectiveSchemes.forEach(s => {
+        const k = String(s.Kategori_Biaya || s.Kode_Kolom || s.Jenis_Tagihan || '').toUpperCase();
+        if (k && !colMap.has(k)) {
+          const isLp = (Number(s.Nominal_Laki) || Number(s.Nominal_Putra) || 0) > 0 || (Number(s.Nominal_Perempuan) || Number(s.Nominal_Putri) || 0) > 0;
+          colMap.set(k, { kode: k, nama: s.Nama_Biaya || s.Nama_Kolom || k, bedaLp: isLp || k.includes('SERAGAM') });
+        }
+      });
+      const cols = Array.from(colMap.values());
+
+      // Grup baris matriks per (Unit_Sekolah + Tingkat_Kelas)
+      const rowMap = new Map();
+      effectiveSchemes.forEach(s => {
+        const unit = s.Unit_Sekolah || 'Semua Unit';
+        const kls = s.Tingkat_Kelas || 'Semua';
+        const rk = `${unit}||${kls}`;
+        if (!rowMap.has(rk)) {
+          rowMap.set(rk, {
+            unit,
+            ta: s.Tahun_Ajaran,
+            kelas: kls,
+            isAwal: isKelasAwalSpmbPreview(unit, kls),
+            cells: {}
+          });
+        }
+        const kat = String(s.Kategori_Biaya || s.Kode_Kolom || s.Jenis_Tagihan || '').toUpperCase();
+        const umum = Number(s.Nominal_Umum !== undefined ? s.Nominal_Umum : s.Nominal) || 0;
+        const lk = Number(s.Nominal_Laki !== undefined ? s.Nominal_Laki : s.Nominal_Putra) || 0;
+        const pr = Number(s.Nominal_Perempuan !== undefined ? s.Nominal_Perempuan : s.Nominal_Putri) || 0;
+        rowMap.get(rk).cells[kat] = { umum, lk, pr };
+      });
+      const matrixRows = Array.from(rowMap.values()).sort((a, b) =>
+        a.unit.localeCompare(b.unit) || a.kelas.localeCompare(b.kelas, undefined, { numeric: true })
+      );
+
+      if (thead) {
+        thead.innerHTML = cols.length ? `
+          <tr>
+            <th class="py-2 px-2.5">Unit Sekolah</th>
+            <th class="py-2 px-2 text-center">Kelas</th>
+            ${cols.map(c => `<th class="py-2 px-2.5 text-right whitespace-nowrap">${escHtml(c.nama)}</th>`).join('')}
+          </tr>
+        ` : `<tr><th class="py-2 px-2.5">Unit &amp; Skema Biaya</th></tr>`;
+      }
+
+      tbody.innerHTML = (matrixRows.length && cols.length) ? matrixRows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-2.5 whitespace-nowrap">
+            <div class="font-bold text-slate-900">${escHtml(r.unit)}</div>
+            <div class="text-[10px] text-slate-400">TA ${escHtml(r.ta)}</div>
+          </td>
+          <td class="py-2 px-2 text-center whitespace-nowrap">
+            <span class="font-extrabold text-slate-800">${escHtml(r.kelas)}</span>
+            ${r.isAwal ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-extrabold">AWAL</span>` : ''}
+          </td>
+          ${cols.map(c => {
+            const cell = r.cells[c.kode];
+            if (!cell) return `<td class="py-2 px-2.5 text-right text-slate-300">-</td>`;
+            if (c.bedaLp || cell.lk > 0 || cell.pr > 0) {
+              if (cell.lk > 0 || cell.pr > 0) {
+                return `<td class="py-1.5 px-2.5 text-right whitespace-nowrap"><div class="text-[10px] font-bold text-sky-800">L: ${fmtNumNoRp(cell.lk)}</div><div class="text-[10px] font-bold text-rose-700">P: ${fmtNumNoRp(cell.pr)}</div></td>`;
+              }
+            }
+            return `<td class="py-2 px-2.5 text-right font-extrabold ${cell.umum > 0 ? 'text-emerald-900' : 'text-slate-300'} whitespace-nowrap">${fmtNumNoRp(cell.umum)}</td>`;
+          }).join('')}
+        </tr>
+      `).join('') : `<tr><td colspan="${Math.max(1, cols.length + 2)}" class="py-6 text-center text-slate-400">Belum ada tarif skema biaya aktif untuk TA ${escHtml(effectiveTa)}.</td></tr>`;
+
+      // Kelompokkan Aturan Diskon agar ringkas & rapi
+      const discGroupMap = new Map();
+      discountsRaw.forEach(d => {
+        const jenis = String(d.Jenis_Diskon || '').toUpperCase();
+        const label = String(d.Kriteria_Label || d.Kriteria || jenis).trim();
+        const unit = String(d.Unit_Sekolah || 'Semua Unit').trim();
+        const mkKey = jenis === 'ANAK_KARYAWAN' ? `${Number(d.Min_MK_Tahun) || 0}-${Number(d.Max_MK_Tahun) || 0}` : '';
+        const gk = `${jenis}||${unit}||${label.toLowerCase()}||${mkKey}`;
+        if (!discGroupMap.has(gk)) {
+          discGroupMap.set(gk, {
+            jenis: jenis === 'SAUDARA_KANDUNG' ? 'SAUDARA/ALUMNI' : jenis,
+            label,
+            unit,
+            mkInfo: jenis === 'ANAK_KARYAWAN' ? `(${Number(d.Min_MK_Tahun) || 0} s/d <${Number(d.Max_MK_Tahun) || 0} thn)` : '',
+            targets: []
+          });
+        }
+        const tipe = String(d.Tipe_Potongan || 'NOMINAL').toUpperCase();
+        const nilai = Number(d.Nilai_Potongan) || 0;
+        const valStr = tipe === 'PERSEN' ? `${nilai}%` : formatRp(nilai);
+        const target = String(d.Target_Kategori_Biaya || d.Target_Biaya || 'SEMUA').toUpperCase();
+        discGroupMap.get(gk).targets.push(`${target}: ${valStr}`);
+      });
+      const discGroups = Array.from(discGroupMap.values());
+      if (discTabCount) discTabCount.textContent = String(discGroups.length);
+
+      if (discBody) {
+        discBody.innerHTML = discGroups.length ? discGroups.map(dg => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-1.5 px-2.5 font-extrabold text-slate-800 whitespace-nowrap">${escHtml(dg.jenis)}</td>
+            <td class="py-1.5 px-2.5">
+              <span class="font-bold text-slate-900">${escHtml(dg.label)}</span>
+              ${dg.mkInfo ? `<span class="ml-1 text-[10px] font-bold text-emerald-700">${escHtml(dg.mkInfo)}</span>` : ''}
+            </td>
+            <td class="py-1.5 px-2.5 whitespace-nowrap text-slate-600">${escHtml(dg.unit)}</td>
+            <td class="py-1.5 px-2.5">
+              <div class="flex flex-wrap gap-1">
+                ${dg.targets.map(t => `<span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-[10px] whitespace-nowrap">${escHtml(t)}</span>`).join('')}
+              </div>
+            </td>
+          </tr>
+        `).join('') : `<tr><td colspan="4" class="py-5 text-center text-slate-400">Belum ada aturan diskon aktif pada TA ${escHtml(effectiveTa)}.</td></tr>`;
+      }
+    }
+
+    function openPeriodModal(id) {
+      const hit = id ? (spmbState.periods || []).find(p => p.ID_Periode === id) : null;
+      document.getElementById('perUnit').innerHTML = (spmbState.units || []).map(u => `<option value="${escHtml(u)}">${escHtml(u)}</option>`).join('');
+      document.getElementById('perId').value = hit ? hit.ID_Periode : '';
+      document.getElementById('perTa').value = hit ? hit.Tahun_Ajaran : spmbState.targetTA;
+      if (hit) document.getElementById('perUnit').value = hit.Unit_Sekolah;
+      document.getElementById('perGel').value = hit ? hit.Gelombang : 'Gelombang 1';
+      document.getElementById('perStatus').value = hit ? hit.Status_Aktif : 'Aktif';
+      document.getElementById('perMulai').value = hit ? (hit.Tanggal_Mulai || '') : '';
+      document.getElementById('perSelesai').value = hit ? (hit.Tanggal_Selesai || '') : '';
+      document.getElementById('perKuota').value = hit ? hit.Kuota : 60;
+      document.getElementById('perBiaya').value = hit ? hit.Biaya_Formulir : 250000;
+      document.getElementById('perCat').value = hit ? (hit.Catatan || '') : '';
+      openModal('periodModal');
+    }
+
+    async function submitPeriodModal(e) {
+      e.preventDefault();
+      try {
+        await callSpmbApi('saveSpmbPeriod', [{
+          ID_Periode: document.getElementById('perId').value,
+          Tahun_Ajaran: document.getElementById('perTa').value.trim(),
+          Unit_Sekolah: document.getElementById('perUnit').value,
+          Gelombang: document.getElementById('perGel').value.trim(),
+          Status_Aktif: document.getElementById('perStatus').value,
+          Tanggal_Mulai: document.getElementById('perMulai').value,
+          Tanggal_Selesai: document.getElementById('perSelesai').value,
+          Kuota: Number(document.getElementById('perKuota').value) || 0,
+          Biaya_Formulir: Number(document.getElementById('perBiaya').value) || 0,
+          Catatan: document.getElementById('perCat').value.trim()
+        }]);
+        closeModal('periodModal');
+        await reloadSpmbData(false, false);
+      } catch (err) { alert(err.message || err); }
+    }
+
+    async function deletePeriodUI(id) {
+      if (!confirm('Hapus gelombang ini?')) return;
+      try {
+        await callSpmbApi('deleteSpmbPeriod', [id]);
+        await reloadSpmbData(false, false);
+      } catch (err) { alert(err.message || err); }
+    }
+
+    function renderSettingsView() {
+      const s = spmbState.settings || {};
+      document.getElementById('setTargetTa').value = s.TAHUN_AJARAN_TARGET || spmbState.targetTA;
+      document.getElementById('setWaPanitia').value = s.LINK_WA_PANITIA || '';
+      document.getElementById('setLinkOrtuCloudflare').value = s.LINK_ORTU_CLOUDFLARE || spmbState.parentPortalUrl || 'https://spmb.managementalqalam.workers.dev';
+      document.getElementById('setRekeningForm').value = s.REKENING_FORMULIR || '';
+      document.getElementById('setSisUrl').value = s.SISWA_WEB_APP_URL || '';
+      document.getElementById('setPosUrl').value = s.POS_WEB_APP_URL || '';
+      document.getElementById('setHrisId').value = s.HRIS_SPREADSHEET_ID || '';
+      const linkBtn = document.getElementById('spmbDbLinkBtn');
+      if (linkBtn && spmbState.spmbSpreadsheetUrl) linkBtn.href = spmbState.spmbSpreadsheetUrl;
+
+      document.getElementById('usersTableBody').innerHTML = (spmbState.users || []).map(u => `
+        <tr>
+          <td class="py-1.5 px-2"><div class="font-bold">${escHtml(u.Nama_Lengkap)}</div><div class="text-[10px] text-slate-400">@${escHtml(u.Username)}</div></td>
+          <td class="py-1.5 px-2 font-semibold">${escHtml(u.Role)} (${escHtml(u.Status_Aktif)})</td>
+          <td class="py-1.5 px-2 text-center whitespace-nowrap">
+            <button type="button" onclick="openUserModal('${escHtml(u.ID_User)}')" class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-bold text-[10px]">Edit</button>
+            <button type="button" onclick="deleteUserUI('${escHtml(u.ID_User)}')" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-bold text-[10px]">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function submitSpmbSettings(e) {
+      e.preventDefault();
+      try {
+        await callSpmbApi('updateSpmbSettings', [{
+          TAHUN_AJARAN_TARGET: document.getElementById('setTargetTa').value.trim(),
+          LINK_WA_PANITIA: document.getElementById('setWaPanitia').value.trim(),
+          LINK_ORTU_CLOUDFLARE: document.getElementById('setLinkOrtuCloudflare').value.trim(),
+          REKENING_FORMULIR: document.getElementById('setRekeningForm').value.trim(),
+          SISWA_WEB_APP_URL: document.getElementById('setSisUrl').value.trim(),
+          POS_WEB_APP_URL: document.getElementById('setPosUrl').value.trim(),
+          HRIS_SPREADSHEET_ID: document.getElementById('setHrisId').value.trim()
+        }]);
+        alert('Pengaturan SPMB disimpan.');
+        await reloadSpmbData(false, true);
+      } catch (err) { alert(err.message || err); }
+    }
+
+    function openUserModal(id) {
+      const hit = id ? (spmbState.users || []).find(u => u.ID_User === id) : null;
+      document.getElementById('usrId').value = hit ? hit.ID_User : '';
+      document.getElementById('usrName').value = hit ? hit.Username : '';
+      document.getElementById('usrFull').value = hit ? hit.Nama_Lengkap : '';
+      document.getElementById('usrPass').value = '';
+      document.getElementById('usrRole').value = hit ? hit.Role : 'PANITIA';
+      document.getElementById('usrStatus').value = hit ? hit.Status_Aktif : 'Aktif';
+      openModal('userModal');
+    }
+
+    async function submitSpmbUserModal(e) {
+      e.preventDefault();
+      try {
+        await callSpmbApi('saveSpmbUser', [{
+          ID_User: document.getElementById('usrId').value,
+          Username: document.getElementById('usrName').value.trim(),
+          Nama_Lengkap: document.getElementById('usrFull').value.trim(),
+          Password: document.getElementById('usrPass').value,
+          Role: document.getElementById('usrRole').value,
+          Status_Aktif: document.getElementById('usrStatus').value
+        }]);
+        closeModal('userModal');
+        await reloadSpmbData(false, false);
+      } catch (err) { alert(err.message || err); }
+    }
+
+    async function deleteUserUI(id) {
+      if (!confirm('Hapus akun user ini?')) return;
+      try { await callSpmbApi('deleteSpmbUser', [id]); await reloadSpmbData(false, false); } catch (err) { alert(err.message || err); }
+    }
+
+    function exportApplicantsExcel() {
+      const rows = getFilteredApplicants().map(a => ({
+        No_Pendaftaran: a.No_Pendaftaran, Tahun_Ajaran: a.Tahun_Ajaran, Unit_Sekolah: a.Unit_Sekolah,
+        Gelombang: a.Gelombang_Daftar, Nama_Lengkap: a.Nama_Lengkap, JK: a.JK, Tgl_Lahir: a.Tgl_Lahir,
+        Asal_Sekolah: a.Asal_Sekolah, No_WA: a.No_WA_Utama, Status_Formulir: a.Status_Formulir,
+        Tanggal_Observasi: a.Tanggal_Observasi, Status_Seleksi: a.Status_Seleksi,
+        Status_SIS: a.Status_Migrasi_SIS, Status_POS: a.Status_Tagihan_POS
+      }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Pendaftar_SPMB');
+      XLSX.writeFile(wb, `Data_Pendaftar_SPMB.xlsx`);
+    }
+
+    /* ================= VIEW 2B: PENERIMAAN FORMULIR SPMB ================= */
+
+    function renderFormulirView() {
+      const baseList = getFilteredApplicants();
+      const verifiedList = baseList.filter(a => a.Status_Formulir === 'Terverifikasi');
+      const waitList = baseList.filter(a => a.Status_Formulir === 'Menunggu Verifikasi');
+      const totalSah = verifiedList.reduce((s, a) => s + (Number(a.Biaya_Formulir_Nominal) || 0), 0);
+      const totalWait = waitList.reduce((s, a) => s + (Number(a.Biaya_Formulir_Nominal) || 0), 0);
+      const totalTf = verifiedList.filter(a => String(a.Metode_Bayar_Formulir || '').toLowerCase() !== 'cash').reduce((s, a) => s + (Number(a.Biaya_Formulir_Nominal) || 0), 0);
+      const totalCash = verifiedList.filter(a => String(a.Metode_Bayar_Formulir || '').toLowerCase() === 'cash').reduce((s, a) => s + (Number(a.Biaya_Formulir_Nominal) || 0), 0);
+
+      const kpiEl = document.getElementById('formulirKpiGrid');
+      if (kpiEl) {
+        kpiEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm">
+            <div class="text-[11px] font-bold text-emerald-700">Total Penerimaan Formulir Sah</div>
+            <div class="text-xl font-extrabold text-emerald-800 mt-1">${formatRp(totalSah)}</div>
+            <div class="text-[10px] text-emerald-700/90 mt-1">${verifiedList.length} pendaftar terverifikasi</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-sky-200 p-4 shadow-sm">
+            <div class="text-[11px] font-bold text-sky-700">Transfer Bank vs Cash</div>
+            <div class="text-base font-extrabold text-slate-900 mt-1">TF: ${formatRp(totalTf)}</div>
+            <div class="text-[11px] font-bold text-emerald-700 mt-0.5">Cash: ${formatRp(totalCash)}</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm">
+            <div class="text-[11px] font-bold text-amber-700">Menunggu Verifikasi / Belum Bayar</div>
+            <div class="text-xl font-extrabold text-amber-900 mt-1">${formatRp(totalWait)}</div>
+            <div class="text-[10px] text-amber-700 mt-1">${waitList.length} pendaftar belum terverifikasi</div>
+          </div>
+          <div class="bg-gradient-to-br from-emerald-900 to-teal-800 text-white rounded-2xl p-4 shadow-sm">
+            <div class="text-[11px] font-bold text-emerald-200">Total Potensi Formulir</div>
+            <div class="text-xl font-extrabold mt-1">${formatRp(totalSah + totalWait)}</div>
+            <div class="text-[10px] text-emerald-200/90 mt-1">${verifiedList.length + waitList.length} pendaftar aktif</div>
+          </div>
+        `;
+      }
+
+      const unitMap = {};
+      verifiedList.forEach(a => {
+        const key = a.Unit_Sekolah || '-';
+        if (!unitMap[key]) unitMap[key] = { unit: key, count: 0, sum: 0, tf: 0, cash: 0 };
+        const nom = Number(a.Biaya_Formulir_Nominal) || 0;
+        unitMap[key].count++;
+        unitMap[key].sum += nom;
+        if (String(a.Metode_Bayar_Formulir || '').toLowerCase() === 'cash') unitMap[key].cash += nom;
+        else unitMap[key].tf += nom;
+      });
+      const uArr = Object.values(unitMap);
+      const unitBox = document.getElementById('formulirUnitSummary');
+      if (unitBox) {
+        unitBox.innerHTML = `
+          <div class="font-extrabold text-slate-800 text-xs">Ringkasan Penerimaan Formulir Terverifikasi per Unit</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            ${uArr.length ? uArr.map(u => `
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-extrabold text-slate-900">${escHtml(u.unit)}</div>
+                  <div class="text-[10px] text-slate-500">${u.count} siswa &bull; TF ${formatRp(u.tf)} &bull; Cash ${formatRp(u.cash)}</div>
+                </div>
+                <div class="font-extrabold text-emerald-700">${formatRp(u.sum)}</div>
+              </div>
+            `).join('') : `<div class="text-slate-400 italic">Belum ada pembayaran formulir terverifikasi pada filter ini.</div>`}
+          </div>
+        `;
+      }
+
+      const q = String(document.getElementById('frmSearchInput')?.value || '').trim().toLowerCase();
+      const stFilter = document.getElementById('frmStatusFilter')?.value || 'ALL';
+      const mtFilter = document.getElementById('frmMethodFilter')?.value || 'ALL';
+      const rows = baseList.filter(a => {
+        if (stFilter !== 'ALL' && a.Status_Formulir !== stFilter) return false;
+        if (mtFilter !== 'ALL' && String(a.Metode_Bayar_Formulir || 'Transfer Bank').toLowerCase() !== mtFilter.toLowerCase()) return false;
+        if (q) {
+          const hay = `${a.No_Pendaftaran} ${a.Nama_Lengkap} ${a.Unit_Sekolah} ${a.Gelombang_Daftar} ${a.Bukti_Bayar_Ket || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('formulirTableBody');
+      if (tbody) {
+        tbody.innerHTML = rows.length ? rows.map(a => {
+          const stCls = a.Status_Formulir === 'Terverifikasi'
+            ? 'bg-emerald-100 text-emerald-800'
+            : (a.Status_Formulir === 'Ditolak' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800');
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-2.5">
+                <div class="font-bold text-slate-900">${escHtml(a.Nama_Lengkap)}</div>
+                <div class="text-[10px] font-mono text-slate-500">${escHtml(a.No_Pendaftaran)} &bull; TA ${escHtml(a.Tahun_Ajaran)}</div>
+              </td>
+              <td class="py-2 px-2.5">
+                <div class="font-semibold text-slate-800">${escHtml(a.Unit_Sekolah)}</div>
+                <div class="text-[10px] text-slate-500">${escHtml(a.Gelombang_Daftar)}</div>
+              </td>
+              <td class="py-2 px-2.5 text-right font-extrabold text-slate-900 whitespace-nowrap">${formatRp(a.Biaya_Formulir_Nominal)}</td>
+              <td class="py-2 px-2.5">
+                <span class="px-1.5 py-0.5 rounded bg-slate-100 font-bold text-[10px]">${escHtml(a.Metode_Bayar_Formulir || 'Transfer Bank')}</span>
+                <div class="text-[10px] text-slate-500 truncate max-w-[180px]" title="${escHtml(a.Bukti_Bayar_Ket || '')}">${escHtml(a.Bukti_Bayar_Ket || '-')}</div>
+              </td>
+              <td class="py-2 px-2.5 font-mono text-[10px] text-slate-600 whitespace-nowrap">${escHtml(a.Tanggal_Verifikasi_Formulir || '-')}<div class="text-[9.5px] font-sans text-slate-400">${escHtml(a.Verifikator_Formulir || '')}</div></td>
+              <td class="py-2 px-2.5 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${stCls}">${escHtml(a.Status_Formulir)}</span></td>
+              <td class="py-2 px-2.5 text-center whitespace-nowrap">
+                <button type="button" onclick="openFormulirPayModal('${escHtml(a.ID_Pendaftar)}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[10px]">Edit / Bayar</button>
+              </td>
+            </tr>
+          `;
+        }).join('') : `<tr><td colspan="7" class="py-6 text-center text-slate-400">Tidak ada data formulir sesuai filter.</td></tr>`;
+      }
+    }
+
+    function openFormulirPayModal(id) {
+      const a = (spmbState.applicants || []).find(x => x.ID_Pendaftar === id);
+      if (!a) return;
+      document.getElementById('frmPayId').value = a.ID_Pendaftar;
+      document.getElementById('frmPayStuInfo').textContent = `${a.Nama_Lengkap} (${a.No_Pendaftaran}) • ${a.Unit_Sekolah} (${a.Gelombang_Daftar})`;
+      document.getElementById('frmPayStatus').value = a.Status_Formulir || 'Terverifikasi';
+      document.getElementById('frmPayTgl').value = a.Tanggal_Verifikasi_Formulir || '';
+      document.getElementById('frmPayNominal').value = Number(a.Biaya_Formulir_Nominal) || 0;
+      document.getElementById('frmPayMetode').value = a.Metode_Bayar_Formulir || 'Transfer Bank';
+      document.getElementById('frmPayKet').value = a.Bukti_Bayar_Ket || '';
+      openModal('formulirPayModal');
+    }
+
+    async function submitFormulirPayModal(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSaveFrmPay');
+      if (btn) btn.disabled = true;
+      try {
+        await callSpmbApi('saveFormulirPaymentAdmin', [{
+          ID_Pendaftar: document.getElementById('frmPayId').value,
+          Status_Formulir: document.getElementById('frmPayStatus').value,
+          Tanggal_Verifikasi_Formulir: document.getElementById('frmPayTgl').value,
+          Biaya_Formulir_Nominal: Number(document.getElementById('frmPayNominal').value) || 0,
+          Metode_Bayar_Formulir: document.getElementById('frmPayMetode').value,
+          Bukti_Bayar_Ket: document.getElementById('frmPayKet').value.trim(),
+          Verifikator_Formulir: spmbState.user?.Nama_Lengkap || spmbState.user?.Username || 'Panitia'
+        }]);
+        closeModal('formulirPayModal');
+        await reloadSpmbData(false, false);
+      } catch (err) {
+        alert(err.message || err);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function exportFormulirExcel() {
+      const rows = getFilteredApplicants().map(a => ({
+        No_Pendaftaran: a.No_Pendaftaran,
+        Tahun_Ajaran: a.Tahun_Ajaran,
+        Unit_Sekolah: a.Unit_Sekolah,
+        Gelombang: a.Gelombang_Daftar,
+        Nama_Lengkap: a.Nama_Lengkap,
+        Biaya_Formulir: Number(a.Biaya_Formulir_Nominal) || 0,
+        Metode_Bayar: a.Metode_Bayar_Formulir || 'Transfer Bank',
+        Keterangan: a.Bukti_Bayar_Ket || '',
+        Status_Formulir: a.Status_Formulir,
+        Tanggal_Verifikasi: a.Tanggal_Verifikasi_Formulir || '',
+        Verifikator: a.Verifikator_Formulir || ''
+      }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Rekap_Formulir_SPMB');
+      XLSX.writeFile(wb, 'Rekap_Penerimaan_Formulir_SPMB.xlsx');
+    }
+
+    /* ================= UPLOAD MASSAL PENDAFTAR SPMB (.XLSX) ================= */
+
+    let bulkSpmbParsedValid = [];
+    let bulkSpmbParsedWarnings = [];
+
+    function openBulkSpmbModal() {
+      bulkSpmbParsedValid = [];
+      bulkSpmbParsedWarnings = [];
+      const fInp = document.getElementById('bulkSpmbFileInput');
+      if (fInp) fInp.value = '';
+      document.getElementById('bulkSpmbStatsStrip')?.classList.add('hidden');
+      document.getElementById('bulkSpmbWarnBox')?.classList.add('hidden');
+      document.getElementById('bulkSpmbProgressBox')?.classList.add('hidden');
+      const btn = document.getElementById('btnSubmitBulkSpmb');
+      if (btn) btn.disabled = true;
+      document.getElementById('bulkSpmbPreviewBody').innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Pilih file Excel hasil isian di atas untuk melihat pratinjau data.</td></tr>`;
+      openModal('bulkSpmbModal');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function downloadBulkSpmbTemplate() {
+      const defTa = spmbState.targetTA || document.getElementById('globalTaFilter')?.value || '2027/2028';
+      const taClean = defTa === 'ALL' ? '2027/2028' : defTa;
+      const sampleRows = [
+        {
+          Nama_Lengkap: 'Contoh: Ahmad Fulan (Hapus/Ganti Baris Ini)',
+          Unit_Sekolah: 'SDIT Al Qalam',
+          Tingkat_Tujuan: 'Kelas 1',
+          Tahun_Ajaran: taClean,
+          Gelombang_Daftar: 'Gelombang 1',
+          JK: 'L',
+          Tempat_Lahir: 'Bekasi',
+          Tanggal_Lahir: '2020-05-14',
+          NIK_Siswa: '',
+          No_KK: '',
+          NISN: '',
+          Asal_Sekolah: 'TKIT Al Qalam',
+          Alamat_Lengkap: '',
+          Nama_Ayah: 'Budi',
+          No_HP_Ayah: '081234567890',
+          Nama_Ibu: 'Siti',
+          No_HP_Ibu: '081234567891',
+          No_WA_Utama: '081234567890',
+          Email_Ortu: '',
+          Status_Yatim: 'Bukan Yatim',
+          Is_Anak_Karyawan: 'Tidak',
+          Pegawai_Nama_Ortu: '',
+          Punya_Saudara_Aktif: 'Tidak',
+          Saudara_Nama: '',
+          Ukuran_Seragam: 'M',
+          Biaya_Formulir_Nominal: 400000,
+          Metode_Bayar_Formulir: 'Transfer Bank',
+          Tanggal_Bayar_Formulir: '2026-12-01',
+          Keterangan_Bayar_Formulir: 'Transfer BSI',
+          Status_Formulir: 'Terverifikasi',
+          Tanggal_Observasi: '2026-12-10',
+          Nilai_Observasi: 'Baik',
+          Catatan_Observasi: '',
+          Status_Seleksi: 'Lulus Observasi',
+          Catatan_Negosiasi: ''
+        }
+      ];
+      const refPeriods = (spmbState.periods || []).map(p => ({
+        Tahun_Ajaran: p.Tahun_Ajaran,
+        Unit_Sekolah: p.Unit_Sekolah,
+        Gelombang: p.Gelombang,
+        Biaya_Formulir: p.Biaya_Formulir,
+        Kuota: p.Kuota,
+        Status: p.Status_Aktif
+      }));
+      const refGuide = [
+        { Kolom: 'Unit_Sekolah', Keterangan: 'Harus persis dengan master unit (mis: SDIT Al Qalam, SMPIT Al Qalam, TKIT Al Qalam)' },
+        { Kolom: 'Gelombang_Daftar', Keterangan: 'Samakan dengan nama gelombang (mis: Gelombang 1, Gelombang 2)' },
+        { Kolom: 'Tanggal_Lahir / Tgl Bayar', Keterangan: 'Format YYYY-MM-DD (misal 2020-05-14) atau format Tanggal Excel' },
+        { Kolom: 'Status_Formulir', Keterangan: 'Isi: Terverifikasi | Menunggu Verifikasi' },
+        { Kolom: 'Status_Seleksi', Keterangan: 'Isi: Lulus Observasi | Terjadwal Observasi | Menunggu | Cadangan | Tidak Diterima' },
+        { Kolom: 'Metode_Bayar_Formulir', Keterangan: 'Isi: Transfer Bank | Cash' },
+        { Kolom: 'Status_Yatim', Keterangan: 'Isi: Bukan Yatim | Yatim | Piatu | Yatim Piatu' },
+        { Kolom: 'Is_Anak_Karyawan / Punya_Saudara_Aktif', Keterangan: 'Isi: Ya | Tidak' }
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sampleRows), 'Input_Pendaftar_SPMB');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(refPeriods.length ? refPeriods : [{ Info: 'Belum ada periode SPMB' }]), 'Referensi_Periode');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(refGuide), 'Petunjuk_Isian');
+      XLSX.writeFile(wb, `Template_Upload_Pendaftar_SPMB_${taClean.replace('/', '-')}.xlsx`);
+    }
+
+    function normalizeExcelDateSpmb(val) {
+      if (val === undefined || val === null || val === '') return '';
+      if (typeof val === 'number' && val > 20000 && val < 80000) {
+        const dt = new Date(Math.round((val - 25569) * 86400 * 1000));
+        if (!isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
+      }
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        return val.toISOString().slice(0, 10);
+      }
+      const s = String(val).trim();
+      const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (iso) return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
+      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+      return s;
+    }
+
+    function handleBulkSpmbFileSelect(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+          const sheetName = wb.SheetNames.includes('Input_Pendaftar_SPMB') ? 'Input_Pendaftar_SPMB' : wb.SheetNames[0];
+          const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+          parseBulkSpmbRows(rawRows);
+        } catch (err) {
+          alert('Gagal membaca file Excel: ' + (err.message || err));
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function parseBulkSpmbRows(rawRows) {
+      bulkSpmbParsedValid = [];
+      bulkSpmbParsedWarnings = [];
+
+      const existingNik = new Set();
+      const existingName = new Set();
+      (spmbState.applicants || []).forEach(a => {
+        const nik = String(a.NIK_Siswa || '').trim();
+        if (nik.length >= 8) existingNik.add(nik);
+        existingName.add(`${String(a.Nama_Lengkap || '').trim().toLowerCase()}|${String(a.Unit_Sekolah || '').trim().toLowerCase()}|${String(a.Tahun_Ajaran || '').trim()}|${String(a.Tgl_Lahir || '').trim()}`);
+      });
+
+      const periodFeeMap = {};
+      (spmbState.periods || []).forEach(p => {
+        periodFeeMap[`${String(p.Tahun_Ajaran || '').trim()}|${String(p.Unit_Sekolah || '').trim().toLowerCase()}|${String(p.Gelombang || '').trim().toLowerCase()}`] = Number(p.Biaya_Formulir) || 0;
+      });
+
+      const inFileNik = new Set();
+      const inFileName = new Set();
+      const defTa = (spmbState.targetTA || '2027/2028');
+
+      (rawRows || []).forEach((r, idx) => {
+        const rowNum = idx + 2;
+        const nama = String(r.Nama_Lengkap || '').trim();
+        const unit = String(r.Unit_Sekolah || '').trim();
+        if (!nama && !unit) return;
+        if (nama.toLowerCase().startsWith('contoh:')) return;
+        if (!nama || !unit) {
+          bulkSpmbParsedWarnings.push(`Baris ${rowNum}: Nama Lengkap dan Unit Sekolah wajib diisi.`);
+          return;
+        }
+        const ta = String(r.Tahun_Ajaran || defTa).trim();
+        const dob = normalizeExcelDateSpmb(r.Tanggal_Lahir || r.Tgl_Lahir);
+        const nik = String(r.NIK_Siswa || '').trim();
+        const nk = `${nama.toLowerCase()}|${unit.toLowerCase()}|${ta}|${dob}`;
+        if ((nik.length >= 8 && (existingNik.has(nik) || inFileNik.has(nik))) || existingName.has(nk) || inFileName.has(nk)) {
+          bulkSpmbParsedWarnings.push(`Baris ${rowNum} (${nama}): dilewati karena sudah terdaftar/duplikat.`);
+          return;
+        }
+        if (nik.length >= 8) inFileNik.add(nik);
+        inFileName.add(nk);
+
+        const gel = String(r.Gelombang_Daftar || 'Gelombang 1').trim();
+        const feeLookup = periodFeeMap[`${ta}|${unit.toLowerCase()}|${gel.toLowerCase()}`] || 0;
+        const biayaForm = Number(String(r.Biaya_Formulir_Nominal || '').replace(/[^\d]/g, '')) || feeLookup;
+
+        const rawStForm = String(r.Status_Formulir || 'Menunggu Verifikasi').trim();
+        const stForm = /verif|lunas|sudah/i.test(rawStForm) ? 'Terverifikasi' : (/tolak/i.test(rawStForm) ? 'Ditolak' : 'Menunggu Verifikasi');
+        const rawSel = String(r.Status_Seleksi || 'Menunggu').trim();
+        const stSel = /lulus/i.test(rawSel) ? 'Lulus Observasi'
+          : (/jadwal/i.test(rawSel) ? 'Terjadwal'
+          : (/cadangan/i.test(rawSel) ? 'Cadangan'
+          : (/tidak|tolak|gugur/i.test(rawSel) ? 'Tidak Diterima' : 'Menunggu')));
+
+        bulkSpmbParsedValid.push({
+          Nama_Lengkap: nama,
+          Unit_Sekolah: unit,
+          Tingkat_Tujuan: String(r.Tingkat_Tujuan || '').trim(),
+          Tahun_Ajaran: ta,
+          Gelombang_Daftar: gel,
+          JK: String(r.JK || 'L').trim().toUpperCase() === 'P' ? 'P' : 'L',
+          Tempat_Lahir: String(r.Tempat_Lahir || '').trim(),
+          Tgl_Lahir: dob,
+          NIK_Siswa: nik,
+          No_KK: String(r.No_KK || '').trim(),
+          NISN: String(r.NISN || '').trim(),
+          Asal_Sekolah: String(r.Asal_Sekolah || '').trim(),
+          Alamat_Lengkap: String(r.Alamat_Lengkap || '').trim(),
+          Nama_Ayah: String(r.Nama_Ayah || '').trim(),
+          No_HP_Ayah: String(r.No_HP_Ayah || '').trim(),
+          Nama_Ibu: String(r.Nama_Ibu || '').trim(),
+          No_HP_Ibu: String(r.No_HP_Ibu || '').trim(),
+          No_WA_Utama: String(r.No_WA_Utama || r.No_HP_Ayah || r.No_HP_Ibu || '').trim(),
+          Email_Ortu: String(r.Email_Ortu || '').trim(),
+          Status_Yatim: String(r.Status_Yatim || 'Bukan Yatim').trim(),
+          Is_Anak_Karyawan: /^ya$/i.test(String(r.Is_Anak_Karyawan || '').trim()) ? 'Ya' : 'Tidak',
+          Pegawai_Nama_Ortu: String(r.Pegawai_Nama_Ortu || '').trim(),
+          Punya_Saudara_Aktif: /^ya$/i.test(String(r.Punya_Saudara_Aktif || '').trim()) ? 'Ya' : 'Tidak',
+          Saudara_Nama: String(r.Saudara_Nama || '').trim(),
+          Ukuran_Seragam: String(r.Ukuran_Seragam || '').trim(),
+          Biaya_Formulir_Nominal: biayaForm,
+          Metode_Bayar_Formulir: String(r.Metode_Bayar_Formulir || 'Transfer Bank').trim(),
+          Tanggal_Bayar_Formulir: normalizeExcelDateSpmb(r.Tanggal_Bayar_Formulir || r.Tanggal_Verifikasi_Formulir),
+          Keterangan_Bayar_Formulir: String(r.Keterangan_Bayar_Formulir || '').trim(),
+          Status_Formulir: stForm,
+          Tanggal_Observasi: normalizeExcelDateSpmb(r.Tanggal_Observasi),
+          Nilai_Observasi: String(r.Nilai_Observasi || '').trim(),
+          Catatan_Observasi: String(r.Catatan_Observasi || '').trim(),
+          Status_Seleksi: stSel,
+          Catatan_Negosiasi_Yatim: String(r.Catatan_Negosiasi || r.Catatan_Negosiasi_Yatim || '').trim()
+        });
+      });
+
+      renderBulkSpmbPreview();
+    }
+
+    function renderBulkSpmbPreview() {
+      const lulusCnt = bulkSpmbParsedValid.filter(x => x.Status_Seleksi === 'Lulus Observasi').length;
+      const otherCnt = bulkSpmbParsedValid.length - lulusCnt;
+      const formSum = bulkSpmbParsedValid.filter(x => x.Status_Formulir === 'Terverifikasi').reduce((s, x) => s + (Number(x.Biaya_Formulir_Nominal) || 0), 0);
+
+      const strip = document.getElementById('bulkSpmbStatsStrip');
+      if (strip) {
+        strip.classList.remove('hidden');
+        strip.innerHTML = `
+          <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5"><div class="text-[10px] font-bold text-emerald-700">Siap Upload</div><div class="text-base font-extrabold text-emerald-900">${bulkSpmbParsedValid.length} siswa</div></div>
+          <div class="rounded-xl bg-sky-50 border border-sky-200 p-2.5"><div class="text-[10px] font-bold text-sky-700">Lulus Observasi</div><div class="text-base font-extrabold text-sky-900">${lulusCnt} siswa</div></div>
+          <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5"><div class="text-[10px] font-bold text-amber-700">Antrean Susulan</div><div class="text-base font-extrabold text-amber-900">${otherCnt} siswa</div></div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5"><div class="text-[10px] font-bold text-slate-600">Formulir Sah</div><div class="text-base font-extrabold text-slate-900">${formatRp(formSum)}</div></div>
+        `;
+      }
+
+      const warnBox = document.getElementById('bulkSpmbWarnBox');
+      if (warnBox) {
+        if (bulkSpmbParsedWarnings.length) {
+          warnBox.classList.remove('hidden');
+          warnBox.innerHTML = `<div class="font-extrabold">Perhatian (${bulkSpmbParsedWarnings.length} baris dilewati):</div>` + bulkSpmbParsedWarnings.map(w => `<div>&bull; ${escHtml(w)}</div>`).join('');
+        } else {
+          warnBox.classList.add('hidden');
+        }
+      }
+
+      const tbody = document.getElementById('bulkSpmbPreviewBody');
+      if (tbody) {
+        tbody.innerHTML = bulkSpmbParsedValid.length ? bulkSpmbParsedValid.map((r, i) => {
+          const privs = [];
+          if (r.Is_Anak_Karyawan === 'Ya') privs.push('Anak Karyawan');
+          if (r.Punya_Saudara_Aktif === 'Ya') privs.push('Saudara Aktif');
+          if (r.Status_Yatim && r.Status_Yatim !== 'Bukan Yatim') privs.push(r.Status_Yatim);
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-1.5 px-2.5 text-slate-500">${i + 1}</td>
+              <td class="py-1.5 px-2.5 font-bold text-slate-900">${escHtml(r.Nama_Lengkap)}<div class="text-[10px] font-normal text-slate-400">${escHtml(r.JK)} &bull; ${escHtml(r.Tgl_Lahir || '-')}</div></td>
+              <td class="py-1.5 px-2.5">${escHtml(r.Unit_Sekolah)}<div class="text-[10px] text-slate-500">${escHtml(r.Gelombang_Daftar)} (${escHtml(r.Tahun_Ajaran)})</div></td>
+              <td class="py-1.5 px-2.5">${escHtml(r.Status_Formulir)}<div class="text-[10px] text-slate-500">${formatRp(r.Biaya_Formulir_Nominal)} • ${escHtml(r.Metode_Bayar_Formulir)}</div></td>
+              <td class="py-1.5 px-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${r.Status_Seleksi === 'Lulus Observasi' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escHtml(r.Status_Seleksi)}</span></td>
+              <td class="py-1.5 px-2.5 text-[10px] text-slate-600">${escHtml(privs.join(', ') || 'Reguler')}</td>
+              <td class="py-1.5 px-2.5 font-mono text-[10px]">${escHtml(r.No_WA_Utama || '-')}</td>
+            </tr>
+          `;
+        }).join('') : `<tr><td colspan="7" class="py-8 text-center text-slate-400">Tidak ada baris valid untuk diupload.</td></tr>`;
+      }
+
+      const btn = document.getElementById('btnSubmitBulkSpmb');
+      if (btn) btn.disabled = bulkSpmbParsedValid.length === 0;
+    }
+
+    async function submitBulkSpmbUpload() {
+      if (!bulkSpmbParsedValid.length) return;
+      const btn = document.getElementById('btnSubmitBulkSpmb');
+      const progBox = document.getElementById('bulkSpmbProgressBox');
+      const progTxt = document.getElementById('bulkSpmbProgressText');
+      const progBar = document.getElementById('bulkSpmbProgressBar');
+      const autoProm = Boolean(document.getElementById('bulkSpmbAutoPromoteChk')?.checked);
+      const actor = spmbState.user?.Nama_Lengkap || spmbState.user?.Username || 'Panitia';
+
+      if (btn) btn.disabled = true;
+      progBox?.classList.remove('hidden');
+      if (progTxt) progTxt.textContent = `Menyimpan ${bulkSpmbParsedValid.length} pendaftar ke Database SPMB...`;
+      if (progBar) progBar.style.width = '20%';
+
+      try {
+        const res = await callSpmbApi('uploadBulkSpmbApplicants', [bulkSpmbParsedValid, actor]);
+        const lulusIds = Array.isArray(res.lulusCandidateIds) ? res.lulusCandidateIds : [];
+        let sisTotal = 0;
+        let posTotal = 0;
+        const promErrors = [];
+
+        if (autoProm && lulusIds.length > 0) {
+          const CHUNK = 12;
+          for (let i = 0; i < lulusIds.length; i += CHUNK) {
+            const slice = lulusIds.slice(i, i + CHUNK);
+            const pct = Math.min(95, 25 + Math.round(((i + slice.length) / lulusIds.length) * 70));
+            if (progTxt) progTxt.textContent = `Memindahkan Lulus Observasi ke SIS Utama & Buat Tagihan POS (${Math.min(i + slice.length, lulusIds.length)} / ${lulusIds.length})...`;
+            if (progBar) progBar.style.width = `${pct}%`;
+            try {
+              const pRes = await callSpmbApi('promoteSpmbApplicantBatch', [slice, true]);
+              sisTotal += Number(pRes.sisOk) || 0;
+              posTotal += Number(pRes.posOk) || 0;
+              if (pRes.error) promErrors.push(pRes.error);
+            } catch (errCh) {
+              promErrors.push(errCh.message || String(errCh));
+            }
+          }
+        }
+
+        if (progBar) progBar.style.width = '100%';
+        if (progTxt) progTxt.textContent = `Selesai! ${res.insertedCount || 0} pendaftar disimpan.`;
+        await reloadSpmbData(false, true);
+        closeModal('bulkSpmbModal');
+
+        let summaryMsg = `Upload SPMB selesai!\n- Pendaftar baru tersimpan: ${res.insertedCount || 0} siswa`;
+        if (res.skippedCount) summaryMsg += `\n- Dilewati (duplikat): ${res.skippedCount} baris`;
+        if (autoProm && lulusIds.length) {
+          summaryMsg += `\n- Masuk SIS Utama (DB_Siswa): ${sisTotal} siswa`;
+          summaryMsg += `\n- Tagihan Awal & SPP Juli terbentuk di POS Siswa: ${posTotal} siswa`;
+        }
+        if (promErrors.length) {
+          summaryMsg += `\n\nCatatan integrasi:\n${promErrors.join('\n')}`;
+        }
+        alert(summaryMsg);
+      } catch (err) {
+        alert('Gagal upload SPMB: ' + (err.message || err));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!isRunningInsideGasSpmb()) {
+        document.getElementById('cloudflareApiConfigWrap')?.classList.remove('hidden');
+        const gInp = document.getElementById('loginGasUrlInput');
+        if (gInp) gInp.value = getSpmbApiUrl();
+      }
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      try {
+        const saved = sessionStorage.getItem(SPMB_SESSION_KEY);
+        if (saved) {
+          spmbState.user = JSON.parse(saved);
+          if (spmbState.user && spmbState.user.Username) { enterSpmbApp(); return; }
+        }
+      } catch (e) {}
+      clearLoginFormInputs();
+    });
+  </script>
+</body>
+</html>

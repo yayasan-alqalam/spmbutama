@@ -42,11 +42,6 @@
             </button>
           </div>
         </div>
-        <div id="cloudflareApiConfigWrap" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
-          <label class="block font-bold text-amber-900">URL Web App GAS SPMB (/exec)</label>
-          <input id="loginGasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-amber-300 rounded-lg px-2.5 py-1.5 font-mono text-[11px] bg-white">
-          <p class="text-[10px] text-amber-800">Isi satu kali saat akses via GitHub Pages / Cloudflare.</p>
-        </div>
         <button id="btnLoginSubmit" type="submit" class="w-full py-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2">
           <span>Masuk ke Panel SPMB</span>
           <i data-lucide="arrow-right" class="w-4 h-4"></i>
@@ -1028,10 +1023,6 @@
       btn.disabled = true;
       btn.innerHTML = `<span class="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span> <span>Memverifikasi &amp; Memuat...</span>`;
       try {
-        if (!isRunningInsideGasSpmb()) {
-          const gInp = document.getElementById('loginGasUrlInput')?.value.trim();
-          if (gInp) localStorage.setItem(STORAGE_SPMB_API, gInp);
-        }
         const SPMB_IDB_KEY = 'ALQALAM_SPMB_SNAP_V1';
         const snap = await idbGetCacheSpmb_(SPMB_IDB_KEY);
         const clientVer = (snap && snap.dataVersion && snap.data && (Date.now() - (snap.savedAt || 0) < 900000)) ? snap.dataVersion : '';
@@ -2445,11 +2436,6 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      if (!isRunningInsideGasSpmb()) {
-        document.getElementById('cloudflareApiConfigWrap')?.classList.remove('hidden');
-        const gInp = document.getElementById('loginGasUrlInput');
-        if (gInp) gInp.value = getSpmbApiUrl();
-      }
       if (typeof lucide !== 'undefined') lucide.createIcons();
       try {
         const saved = sessionStorage.getItem(SPMB_SESSION_KEY);

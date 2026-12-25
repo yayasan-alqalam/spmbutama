@@ -1298,6 +1298,83 @@
       `;
     }
 
+    /* ================= SHARED PAGINATION HELPER (15/20/25/50/100/Semua) ================= */
+    const __spmbPgState = {};
+    const __spmbPgHandlers = {};
+    function applySpmbTablePagination(key, rows, opts) {
+      const stKey = 'ALQALAM_PG_SPMB_' + key;
+      if (!__spmbPgState[key]) {
+        let defSize = 25;
+        try { const sv = localStorage.getItem(stKey); if (sv) defSize = sv === 'ALL' ? 999999 : (Number(sv) || 25); } catch (e) {}
+        __spmbPgState[key] = { page: 1, size: defSize, lastFilterKey: null };
+      }
+      const st = __spmbPgState[key];
+      const fKey = opts && opts.filterKey !== undefined ? String(opts.filterKey) : '';
+      if (st.lastFilterKey !== null && st.lastFilterKey !== fKey) st.page = 1;
+      st.lastFilterKey = fKey;
+      __spmbPgHandlers[key] = opts.rerender;
+      const total = rows.length;
+      const effSize = st.size >= 999999 ? Math.max(1, total) : Math.max(1, st.size);
+      const totalPages = Math.max(1, Math.ceil(total / effSize));
+      if (st.page > totalPages) st.page = totalPages;
+      if (st.page < 1) st.page = 1;
+      const start = (st.page - 1) * effSize;
+      const end = Math.min(total, start + effSize);
+      const items = rows.slice(start, end);
+
+      let bar = document.getElementById('pgBar_' + key);
+      if (!bar && opts.tbodyId) {
+        const tb = document.getElementById(opts.tbodyId);
+        const wrap = tb ? (tb.closest('.overflow-x-auto, .overflow-auto') || tb.closest('table')) : null;
+        if (wrap) {
+          bar = document.createElement('div');
+          bar.id = 'pgBar_' + key;
+          bar.className = 'pt-2.5 mt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]';
+          wrap.insertAdjacentElement('afterend', bar);
+        }
+      }
+      if (bar) {
+        const curOpt = st.size >= 999999 ? 'ALL' : String(st.size);
+        const winStart = Math.max(1, st.page - 2);
+        const winEnd = Math.min(totalPages, winStart + 4);
+        let pBtns = '';
+        for (let p = winStart; p <= winEnd; p++) {
+          pBtns += `<button type="button" onclick="__pgGoSpmb('${key}',${p})" class="px-2 py-1 rounded border text-[11px] ${p === st.page ? 'bg-emerald-700 text-white border-emerald-700 font-bold' : 'bg-white border-slate-200 hover:bg-slate-100'}">${p}</button>`;
+        }
+        bar.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2 text-slate-500">
+            <span>Halaman <strong class="text-slate-800">${st.page}</strong>/${totalPages} &bull; Baris <strong>${total ? start + 1 : 0}&ndash;${end}</strong> dari <strong>${total}</strong> data</span>
+            <label class="inline-flex items-center gap-1">
+              <span>| Tampil:</span>
+              <select onchange="__pgSizeSpmb('${key}',this.value)" class="border border-slate-200 rounded-md px-1.5 py-0.5 text-[11px] bg-slate-50 font-bold text-slate-700">
+                ${['15','20','25','50','100','ALL'].map(v => `<option value="${v}" ${curOpt === v ? 'selected' : ''}>${v === 'ALL' ? 'Semua' : v}</option>`).join('')}
+              </select>
+            </label>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="__pgGoSpmb('${key}',1)" ${st.page <= 1 ? 'disabled' : ''} class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40">&laquo;</button>
+            <button type="button" onclick="__pgGoSpmb('${key}',${st.page - 1})" ${st.page <= 1 ? 'disabled' : ''} class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40">&lsaquo;</button>
+            ${pBtns}
+            <button type="button" onclick="__pgGoSpmb('${key}',${st.page + 1})" ${st.page >= totalPages ? 'disabled' : ''} class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40">&rsaquo;</button>
+            <button type="button" onclick="__pgGoSpmb('${key}',${totalPages})" ${st.page >= totalPages ? 'disabled' : ''} class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40">&raquo;</button>
+          </div>
+        `;
+      }
+      return items;
+    }
+    window.__pgSizeSpmb = function (key, val) {
+      if (!__spmbPgState[key]) __spmbPgState[key] = { page: 1, size: 25, lastFilterKey: null };
+      __spmbPgState[key].size = val === 'ALL' ? 999999 : (Number(val) || 25);
+      __spmbPgState[key].page = 1;
+      try { localStorage.setItem('ALQALAM_PG_SPMB_' + key, val); } catch (e) {}
+      if (typeof __spmbPgHandlers[key] === 'function') __spmbPgHandlers[key]();
+    };
+    window.__pgGoSpmb = function (key, page) {
+      if (!__spmbPgState[key]) return;
+      __spmbPgState[key].page = Math.max(1, Number(page) || 1);
+      if (typeof __spmbPgHandlers[key] === 'function') __spmbPgHandlers[key]();
+    };
+
     function renderVerifyView() {
       const q = String(document.getElementById('verSearchInput')?.value || '').trim().toLowerCase();
       const stage = document.getElementById('verStageFilter')?.value || 'ACTIVE';
@@ -1312,7 +1389,8 @@
         return true;
       });
       document.getElementById('verCountBadge').textContent = `${rows.length} pendaftar`;
-      document.getElementById('verifyTableBody').innerHTML = rows.length ? rows.map(a => {
+      const pageRows = applySpmbTablePagination('verify', rows, { tbodyId: 'verifyTableBody', filterKey: `${stage}|${q}|${rows.length}`, rerender: renderVerifyView });
+      document.getElementById('verifyTableBody').innerHTML = pageRows.length ? pageRows.map(a => {
         const fBadge = a.Status_Formulir === 'Terverifikasi' ? 'bg-emerald-100 text-emerald-800' : (a.Status_Formulir === 'Ditolak' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-900');
         const obsTxt = a.Tanggal_Observasi ? `<div class="font-bold text-slate-900">${escHtml(a.Tanggal_Observasi)} ${escHtml(a.Jam_Observasi || '')}</div><div class="text-[10px] text-slate-500">${escHtml(a.Lokasi_Observasi || '-')}</div>` : `<span class="text-slate-400 italic">Belum dijadwalkan</span>`;
         const buktiHtml = a.Bukti_Bayar_Url ? `<a href="${escHtml(a.Bukti_Bayar_Url)}" target="_blank" class="text-sky-700 font-bold underline">Lihat Bukti</a>` : (a.Bukti_Bayar_Ket ? escHtml(a.Bukti_Bayar_Ket) : '<span class="text-slate-400">-</span>');
@@ -1351,7 +1429,8 @@
         }
         return true;
       });
-      document.getElementById('applicantsTableBody').innerHTML = rows.length ? rows.map(a => {
+      const pageRows = applySpmbTablePagination('applicants', rows, { tbodyId: 'applicantsTableBody', filterKey: `${st}|${mig}|${q}|${rows.length}`, rerender: renderApplicantsView });
+      document.getElementById('applicantsTableBody').innerHTML = pageRows.length ? pageRows.map(a => {
         const priv = [];
         if (a.Is_Anak_Karyawan === 'Ya') priv.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold text-[9px]">Anak Karyawan</span>`);
         if (a.Punya_Saudara_Aktif === 'Ya') priv.push(`<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 font-bold text-[9px]">Saudara Aktif</span>`);
@@ -1558,7 +1637,8 @@
       const ta = document.getElementById('globalTaFilter')?.value || 'ALL';
       const u = document.getElementById('globalUnitFilter')?.value || 'ALL';
       const rows = (spmbState.periods || []).filter(p => (ta === 'ALL' || p.Tahun_Ajaran === ta) && (u === 'ALL' || p.Unit_Sekolah === u));
-      document.getElementById('periodsTableBody').innerHTML = rows.length ? rows.map(p => {
+      const pageRows = applySpmbTablePagination('periods', rows, { tbodyId: 'periodsTableBody', filterKey: `${ta}|${u}|${rows.length}`, rerender: renderPeriodsView });
+      document.getElementById('periodsTableBody').innerHTML = pageRows.length ? pageRows.map(p => {
         const count = (spmbState.applicants || []).filter(a => a.Tahun_Ajaran === p.Tahun_Ajaran && a.Unit_Sekolah === p.Unit_Sekolah && a.Gelombang_Daftar === p.Gelombang && a.Status_Seleksi !== 'Tidak Diterima').length;
         return `
           <tr class="hover:bg-slate-50">
@@ -1866,7 +1946,9 @@
       const linkBtn = document.getElementById('spmbDbLinkBtn');
       if (linkBtn && spmbState.spmbSpreadsheetUrl) linkBtn.href = spmbState.spmbSpreadsheetUrl;
 
-      document.getElementById('usersTableBody').innerHTML = (spmbState.users || []).map(u => `
+      const spmbUsers = spmbState.users || [];
+      const pageUsers = applySpmbTablePagination('spmbUsers', spmbUsers, { tbodyId: 'usersTableBody', filterKey: String(spmbUsers.length), rerender: renderSettingsView });
+      document.getElementById('usersTableBody').innerHTML = pageUsers.map(u => `
         <tr>
           <td class="py-1.5 px-2"><div class="font-bold">${escHtml(u.Nama_Lengkap)}</div><div class="text-[10px] text-slate-400">@${escHtml(u.Username)}</div></td>
           <td class="py-1.5 px-2 font-semibold">${escHtml(u.Role)} (${escHtml(u.Status_Aktif)})</td>
@@ -2021,7 +2103,8 @@
 
       const tbody = document.getElementById('formulirTableBody');
       if (tbody) {
-        tbody.innerHTML = rows.length ? rows.map(a => {
+        const pageRows = applySpmbTablePagination('formulir', rows, { tbodyId: 'formulirTableBody', filterKey: `${stFilter}|${mtFilter}|${q}|${rows.length}`, rerender: renderFormulirView });
+        tbody.innerHTML = pageRows.length ? pageRows.map(a => {
           const stCls = a.Status_Formulir === 'Terverifikasi'
             ? 'bg-emerald-100 text-emerald-800'
             : (a.Status_Formulir === 'Ditolak' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800');

@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js" defer></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
@@ -171,6 +172,10 @@
               <button id="btnCopyParentLink" type="button" onclick="copyParentPortalLink()" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold flex items-center gap-1.5 shadow transition">
                 <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                 <span id="btnCopyParentLinkLabel">Salin Link Ortu</span>
+              </button>
+              <button type="button" onclick="openParentQrModal()" class="px-3 py-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-950 font-extrabold flex items-center gap-1.5 shadow transition">
+                <i data-lucide="qr-code" class="w-3.5 h-3.5 text-emerald-700"></i>
+                <span>QR Code Brosur</span>
               </button>
               <button type="button" onclick="openBulkSpmbModal()" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-extrabold flex items-center gap-1.5 shadow transition">
                 <i data-lucide="upload" class="w-3.5 h-3.5"></i>
@@ -563,6 +568,25 @@
                     <button type="button" onclick="addProfileUnitRow()" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[11px]">+ Tambah Unit</button>
                   </div>
                   <div id="profUnitsList" class="space-y-2.5"></div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h4 class="font-extrabold text-sm text-slate-900">7. Alur, Syarat Berkas &amp; FAQ Singkat</h4>
+                    <button type="button" onclick="addProfileFaqRow()" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[11px]">+ Tambah FAQ</button>
+                  </div>
+                  <div>
+                    <label class="block font-bold mb-1">Alur Pendaftaran (1 langkah per baris)</label>
+                    <textarea id="profStepsLines" rows="4" class="w-full border border-slate-300 rounded-xl px-3 py-2 leading-relaxed"></textarea>
+                  </div>
+                  <div>
+                    <label class="block font-bold mb-1">Syarat Berkas &amp; Ketentuan (1 poin per baris)</label>
+                    <textarea id="profRequirementsLines" rows="4" class="w-full border border-slate-300 rounded-xl px-3 py-2 leading-relaxed"></textarea>
+                  </div>
+                  <div class="space-y-1.5">
+                    <label class="block font-bold">Pertanyaan yang Sering Ditanyakan (FAQ)</label>
+                    <div id="profFaqsList" class="space-y-2"></div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -990,6 +1014,32 @@
         <div class="flex items-center gap-2">
           <button type="button" onclick="closeModal('bulkSpmbModal')" class="px-4 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-700 hover:bg-slate-100">Tutup</button>
           <button type="button" id="btnSubmitBulkSpmb" onclick="submitBulkSpmbUpload()" disabled class="px-4 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold">Upload Data Pendaftar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 8: QR CODE BROSUR / SPANDUK PORTAL ORANG TUA -->
+  <div id="parentQrModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden text-xs">
+      <div class="bg-emerald-950 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-extrabold text-sm">QR Code SPMB (Siap Cetak Brosur &amp; Spanduk)</h3>
+        <button type="button" onclick="closeModal('parentQrModal')" class="text-emerald-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3 text-center">
+        <div class="text-[11px] text-slate-500">Bagikan QR Code berikut agar orang tua langsung membuka halaman <strong>Profile Sekolah &amp; Pendaftaran Online</strong> SIT Al Qalam.</div>
+        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col items-center gap-2.5">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800" id="qrPosterTaText">SPMB TA 2027/2028</div>
+          <canvas id="parentQrCanvas" width="240" height="240" class="rounded-xl bg-white p-2 shadow-sm border border-emerald-100"></canvas>
+          <img id="parentQrFallbackImg" alt="QR Code SPMB" class="hidden w-52 h-52 rounded-xl bg-white p-2 shadow-sm border border-emerald-100">
+          <div id="qrPosterUrlText" class="text-[10px] font-mono text-emerald-900 break-all px-2"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="copyParentPortalLink()" class="py-2.5 px-3 rounded-xl border border-slate-300 font-bold text-slate-700 hover:bg-slate-50">Salin Link</button>
+          <button type="button" onclick="downloadParentQrPosterPng()" class="py-2.5 px-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold flex items-center justify-center gap-1.5 shadow">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Download Poster PNG</span>
+          </button>
         </div>
       </div>
     </div>
@@ -2116,6 +2166,24 @@
         }
       ],
       photos: [],
+      steps: [
+        'Pilih tab Daftar Baru dan isi biodata calon siswa, orang tua, serta pilih Unit & Gelombang.',
+        'Bayar biaya formulir pendaftaran dan upload bukti transfer (langsung saat daftar atau susulan lewat menu Cek Status).',
+        'Pantau verifikasi formulir & jadwal observasi di menu Cek Status menggunakan No. Pendaftaran & PIN.',
+        'Ikuti observasi sesuai jadwal, tunggu pengumuman kelulusan, dan selesaikan daftar ulang sesuai ketentuan.'
+      ],
+      requirements: [
+        'Fotokopi Akta Kelahiran calon siswa (disiapkan saat observasi / daftar ulang).',
+        'Fotokopi Kartu Keluarga (KK) dan KTP Orang Tua / Wali.',
+        'Khusus SDIT: usia minimal calon siswa 6 tahun per Juli tahun ajaran target (sesuai regulasi Dapodik).',
+        'Khusus Pindahan / Mutasi: menyertakan surat keterangan pindah dan rapor terakhir dari sekolah asal.'
+      ],
+      faqs: [
+        { q: 'Apakah di SDIT Al Qalam ada tes calistung (baca tulis hitung)?', a: 'Observasi calon siswa SDIT berfokus pada kesiapan belajar, kemandirian, motorik, dan komunikasi anak bersama orang tua — bukan tes hafalan atau calistung berat.' },
+        { q: 'Bagaimana jika sudah daftar online tetapi belum sempat upload bukti transfer formulir?', a: 'Buka tab Cek Status, masukkan Nomor Pendaftaran dan PIN/Tanggal Lahir, lalu klik Upload Susulan Bukti Transfer tanpa perlu mendaftar ulang.' },
+        { q: 'Apakah tersedia potongan biaya untuk Saudara Kandung atau Alumni SIT Al Qalam?', a: 'Ya, potongan khusus bagi siswa yang memiliki saudara kandung aktif atau merupakan alumni unit SIT Al Qalam tersedia sesuai ketentuan pada Tahun Ajaran berjalan.' },
+        { q: 'Bagaimana jadwal belajar dan program harian di SIT Al Qalam?', a: 'Kegiatan belajar dilaksanakan Full Day (Senin–Jumat) memadukan kurikulum nasional, pembiasaan adab Islami, salat berjamaah, dan program tahfidz Al-Qur\'an.' }
+      ],
       address: 'Jl. Pemuda No. 41, Kel. Depok, Kec. Pancoran Mas, Kota Depok, Jawa Barat 16431',
       mapsUrl: 'https://maps.google.com/?q=SIT+Al+Qalam+Jl+Pemuda+No+41+Depok',
       websiteUrl: 'https://alqalam.sch.id',
@@ -2146,6 +2214,9 @@
           programs: Array.isArray(parsed.programs) ? JSON.parse(JSON.stringify(parsed.programs)) : def.programs,
           units: Array.isArray(parsed.units) ? JSON.parse(JSON.stringify(parsed.units)) : def.units,
           photos: Array.isArray(parsed.photos) ? JSON.parse(JSON.stringify(parsed.photos)) : def.photos,
+          steps: Array.isArray(parsed.steps) ? parsed.steps.slice() : def.steps,
+          requirements: Array.isArray(parsed.requirements) ? parsed.requirements.slice() : def.requirements,
+          faqs: Array.isArray(parsed.faqs) ? JSON.parse(JSON.stringify(parsed.faqs)) : def.faqs,
           address: parsed.address !== undefined ? String(parsed.address) : def.address,
           mapsUrl: parsed.mapsUrl !== undefined ? String(parsed.mapsUrl) : def.mapsUrl,
           websiteUrl: parsed.websiteUrl !== undefined ? String(parsed.websiteUrl) : def.websiteUrl,
@@ -2172,6 +2243,17 @@
       profileEditorState.websiteUrl = document.getElementById('profWebsiteUrl')?.value?.trim() || '';
       profileEditorState.contactPhone = document.getElementById('profContactPhone')?.value?.trim() || '';
       profileEditorState.contactEmail = document.getElementById('profContactEmail')?.value?.trim() || '';
+      const stepsEl = document.getElementById('profStepsLines');
+      if (stepsEl) profileEditorState.steps = (stepsEl.value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const reqEl = document.getElementById('profRequirementsLines');
+      if (reqEl) profileEditorState.requirements = (reqEl.value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const faqRows = document.querySelectorAll('#profFaqsList [data-prof-faq-idx]');
+      if (faqRows.length || document.getElementById('profFaqsList')) {
+        profileEditorState.faqs = Array.from(faqRows).map(el => ({
+          q: el.querySelector('.prof-faq-q')?.value?.trim() || '',
+          a: el.querySelector('.prof-faq-a')?.value?.trim() || ''
+        })).filter(f => f.q || f.a);
+      }
 
       const progRows = document.querySelectorAll('#profProgramsList [data-prof-prog-idx]');
       if (progRows.length || document.getElementById('profProgramsList')) {
@@ -2286,6 +2368,20 @@
           </div>
         `).join('') : '<div class="text-center py-3 text-slate-400">Belum ada profil unit pendidikan.</div>';
       }
+
+      const faqWrap = document.getElementById('profFaqsList');
+      if (faqWrap) {
+        const faqs = profileEditorState.faqs || [];
+        faqWrap.innerHTML = faqs.length ? faqs.map((f, idx) => `
+          <div data-prof-faq-idx="${idx}" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
+            <div class="flex items-center gap-1.5">
+              <input type="text" value="${escHtml(f.q || '')}" placeholder="Pertanyaan..." class="prof-faq-q flex-1 border border-slate-300 rounded-lg px-2 py-1 bg-white font-bold text-[11px]">
+              <button type="button" onclick="removeProfileFaqRow(${idx})" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[10px]">Hapus</button>
+            </div>
+            <textarea rows="2" placeholder="Jawaban singkat..." class="prof-faq-a w-full border border-slate-300 rounded-lg px-2 py-1 bg-white text-[11px]">${escHtml(f.a || '')}</textarea>
+          </div>
+        `).join('') : '<div class="text-center py-3 text-slate-400">Belum ada FAQ.</div>';
+      }
       if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
@@ -2306,6 +2402,10 @@
       document.getElementById('profWebsiteUrl').value = p.websiteUrl || '';
       document.getElementById('profContactPhone').value = p.contactPhone || '';
       document.getElementById('profContactEmail').value = p.contactEmail || '';
+      const stEl = document.getElementById('profStepsLines');
+      if (stEl) stEl.value = (p.steps || []).join('\n');
+      const rqEl = document.getElementById('profRequirementsLines');
+      if (rqEl) rqEl.value = (p.requirements || []).join('\n');
       const linkBtn = document.getElementById('profPreviewPortalLink');
       if (linkBtn) linkBtn.href = getResolvedParentPortalUrl();
       updateHeroPhotoPreviewAdmin();
@@ -2443,6 +2543,115 @@
       syncProfileInputsToState_();
       (profileEditorState.units || []).splice(idx, 1);
       renderProfileEditorDynamicLists_();
+    }
+
+    function addProfileFaqRow() {
+      syncProfileInputsToState_();
+      profileEditorState.faqs = profileEditorState.faqs || [];
+      profileEditorState.faqs.push({ q: '', a: '' });
+      renderProfileEditorDynamicLists_();
+    }
+
+    function removeProfileFaqRow(idx) {
+      syncProfileInputsToState_();
+      (profileEditorState.faqs || []).splice(idx, 1);
+      renderProfileEditorDynamicLists_();
+    }
+
+    async function openParentQrModal() {
+      const url = getResolvedParentPortalUrl();
+      if (!url) {
+        alert('Link Portal Orang Tua belum diatur.');
+        return;
+      }
+      document.getElementById('qrPosterTaText').textContent = `SPMB ONLINE • TA ${spmbState.targetTA || '2027/2028'}`;
+      document.getElementById('qrPosterUrlText').textContent = url;
+      const canvas = document.getElementById('parentQrCanvas');
+      const fbImg = document.getElementById('parentQrFallbackImg');
+      openModal('parentQrModal');
+
+      if (typeof QRCode !== 'undefined' && typeof QRCode.toCanvas === 'function') {
+        try {
+          fbImg.classList.add('hidden');
+          canvas.classList.remove('hidden');
+          await QRCode.toCanvas(canvas, url, { width: 240, margin: 2, color: { dark: '#064e3b', light: '#ffffff' } });
+          return;
+        } catch (eQr) {}
+      }
+      canvas.classList.add('hidden');
+      fbImg.classList.remove('hidden');
+      fbImg.crossOrigin = 'anonymous';
+      fbImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&color=064e3b&data=${encodeURIComponent(url)}`;
+    }
+
+    async function downloadParentQrPosterPng() {
+      const url = getResolvedParentPortalUrl();
+      if (!url) return;
+      const ta = spmbState.targetTA || '2027/2028';
+      const poster = document.createElement('canvas');
+      poster.width = 900;
+      poster.height = 1220;
+      const ctx = poster.getContext('2d');
+
+      // Background emerald card poster
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, poster.width, poster.height);
+      const grad = ctx.createLinearGradient(0, 0, 900, 340);
+      grad.addColorStop(0, '#022c22');
+      grad.addColorStop(1, '#065f46');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 900, 320);
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`PENERIMAAN SISWA BARU • TA ${ta}`, 450, 95);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 48px sans-serif';
+      ctx.fillText('SIT AL QALAM DEPOK', 450, 165);
+      ctx.font = '24px sans-serif';
+      ctx.fillStyle = '#d1fae5';
+      ctx.fillText('Yayasan Islam Al Qalam Amanah Ummat', 450, 215);
+      ctx.font = '20px sans-serif';
+      ctx.fillText('Scan QR Code untuk Profil Sekolah, Info Biaya & Daftar Online', 450, 265);
+
+      // White QR container card
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(150, 360, 600, 650);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(150, 360, 600, 650);
+
+      const qrCanvas = document.getElementById('parentQrCanvas');
+      const fbImg = document.getElementById('parentQrFallbackImg');
+      if (typeof QRCode !== 'undefined' && typeof QRCode.toCanvas === 'function') {
+        const hiQr = document.createElement('canvas');
+        await QRCode.toCanvas(hiQr, url, { width: 520, margin: 2, color: { dark: '#064e3b', light: '#ffffff' } });
+        ctx.drawImage(hiQr, 190, 395, 520, 520);
+      } else if (qrCanvas && !qrCanvas.classList.contains('hidden')) {
+        ctx.drawImage(qrCanvas, 190, 395, 520, 520);
+      } else if (fbImg && fbImg.complete && fbImg.naturalWidth > 0) {
+        try { ctx.drawImage(fbImg, 190, 395, 520, 520); } catch (eImg) {}
+      }
+
+      ctx.fillStyle = '#064e3b';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText('SCAN DI SINI UNTUK DAFTAR ONLINE', 450, 965);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '18px monospace';
+      ctx.fillText(url.slice(0, 68), 450, 1080);
+      if (url.length > 68) ctx.fillText(url.slice(68, 136), 450, 1108);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '20px sans-serif';
+      ctx.fillText('Jl. Pemuda No. 41, Kel. Depok, Kec. Pancoran Mas, Kota Depok', 450, 1165);
+
+      const a = document.createElement('a');
+      a.download = `Poster_QR_SPMB_AlQalam_${ta.replace(/\D/g, '')}.png`;
+      a.href = poster.toDataURL('image/png');
+      a.click();
     }
 
     function resetProfileToDefaultAdmin() {

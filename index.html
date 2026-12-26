@@ -97,6 +97,10 @@
             <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i>
             <span>Periode &amp; Gelombang</span>
           </button>
+          <button type="button" data-nav="profile" onclick="switchSpmbView('profile')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition">
+            <i data-lucide="school" class="w-4 h-4 shrink-0"></i>
+            <span>Profile Sekolah</span>
+          </button>
           <button type="button" data-nav="settings" onclick="switchSpmbView('settings')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition">
             <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
             <span>Pengaturan &amp; User</span>
@@ -425,6 +429,144 @@
               </div>
             </div>
           </div>
+        </section>
+
+        <!-- ================= VIEW 4B: EDITOR PROFILE SEKOLAH (PORTAL ORTU) ================= -->
+        <section id="view-profile" class="hidden space-y-4 text-xs">
+          <form onsubmit="submitSpmbProfileForm(event)" class="space-y-4">
+            <div class="bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-800 text-white rounded-2xl p-4 shadow flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-extrabold text-sm">Editor Profile Sekolah — Portal Orang Tua</h3>
+                <p class="text-[11px] text-emerald-100 mt-0.5">Konten ini tampil sebagai tab pembuka <strong>Profile Sekolah</strong> pada link pendaftaran orang tua. Upload foto tersimpan otomatis ke Google Drive.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="resetProfileToDefaultAdmin()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-[11px]">Isi Referensi Al Qalam</button>
+                <a id="profPreviewPortalLink" href="#" target="_blank" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-[11px] flex items-center gap-1">
+                  <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                  <span>Lihat Portal Ortu</span>
+                </a>
+                <button type="submit" id="btnSaveSchoolProfile" class="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-[11px] shadow">Simpan Profile Sekolah</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <!-- KIRI: HERO, TENTANG, VISI MISI, KONTAK -->
+              <div class="lg:col-span-6 space-y-4">
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+                  <div class="font-extrabold text-sm text-slate-900 border-b border-slate-100 pb-2">1. Banner Utama (Hero) &amp; Identitas</div>
+                  <div>
+                    <label class="block font-bold mb-1">Badge / Tagline Singkat</label>
+                    <input id="profHeroTag" type="text" placeholder="Berdiri Sejak 1996 • Terakreditasi & Berkarakter" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold">
+                  </div>
+                  <div>
+                    <label class="block font-bold mb-1">Judul Utama</label>
+                    <input id="profHeroTitle" type="text" required placeholder="SIT Al Qalam Depok" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-extrabold">
+                  </div>
+                  <div>
+                    <label class="block font-bold mb-1">Subjudul / Slogan</label>
+                    <textarea id="profHeroSubtitle" rows="2" class="w-full border border-slate-300 rounded-xl px-3 py-2"></textarea>
+                  </div>
+                  <div class="space-y-1.5">
+                    <label class="block font-bold">Foto Banner Utama (Auto-Upload ke Google Drive)</label>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <label class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer inline-flex items-center gap-1.5">
+                        <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                        <span id="profHeroUploadLbl">Upload Foto Banner</span>
+                        <input id="profHeroFileInput" type="file" accept="image/*" onchange="handleUploadHeroPhotoDrive(this)" class="hidden">
+                      </label>
+                      <button type="button" onclick="clearHeroPhotoUrl()" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Kosongkan Foto</button>
+                    </div>
+                    <input id="profHeroPhotoUrl" type="url" oninput="updateHeroPhotoPreviewAdmin()" placeholder="Atau tempel URL foto langsung (https://...)" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 font-mono text-[11px]">
+                    <div id="profHeroPreviewWrap" class="hidden mt-2 relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
+                      <img id="profHeroPreviewImg" src="" alt="Preview Hero" class="w-full h-36 object-cover">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+                  <div class="font-extrabold text-sm text-slate-900 border-b border-slate-100 pb-2">2. Tentang Sekolah, Visi &amp; Misi</div>
+                  <div>
+                    <label class="block font-bold mb-1">Profil Singkat SIT Al Qalam</label>
+                    <textarea id="profAboutText" rows="4" class="w-full border border-slate-300 rounded-xl px-3 py-2 leading-relaxed"></textarea>
+                  </div>
+                  <div>
+                    <label class="block font-bold mb-1">Visi</label>
+                    <input id="profVision" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold">
+                  </div>
+                  <div>
+                    <label class="block font-bold mb-1">Misi (tulis 1 poin per baris)</label>
+                    <textarea id="profMissionLines" rows="5" class="w-full border border-slate-300 rounded-xl px-3 py-2 leading-relaxed"></textarea>
+                  </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+                  <div class="font-extrabold text-sm text-slate-900 border-b border-slate-100 pb-2">3. Alamat, Lokasi Maps &amp; Kontak</div>
+                  <div>
+                    <label class="block font-bold mb-1">Alamat Lengkap</label>
+                    <textarea id="profAddress" rows="2" class="w-full border border-slate-300 rounded-xl px-3 py-2"></textarea>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="block font-bold mb-1">Link Google Maps</label>
+                      <input id="profMapsUrl" type="url" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono text-[11px]">
+                    </div>
+                    <div>
+                      <label class="block font-bold mb-1">Website Sekolah</label>
+                      <input id="profWebsiteUrl" type="url" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono text-[11px]">
+                    </div>
+                    <div>
+                      <label class="block font-bold mb-1">Telepon Kantor / Unit</label>
+                      <input id="profContactPhone" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+                    </div>
+                    <div>
+                      <label class="block font-bold mb-1">Email Resmi</label>
+                      <input id="profContactEmail" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- KANAN: GALERI FOTO, PROGRAM UNGGULAN & PROFIL UNIT -->
+              <div class="lg:col-span-6 space-y-4">
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                    <div>
+                      <h4 class="font-extrabold text-sm text-slate-900">4. Galeri Foto Sekolah &amp; Kegiatan</h4>
+                      <p class="text-[10px] text-slate-500">Pilih 1 atau banyak foto sekaligus — otomatis dikompresi &amp; diupload ke folder Google Drive <code class="font-mono">SPMB_Assets_AlQalam</code>.</p>
+                    </div>
+                    <label class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer inline-flex items-center gap-1.5 shrink-0">
+                      <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                      <span id="profGalleryUploadLbl">+ Upload Foto</span>
+                      <input id="profGalleryFilesInput" type="file" accept="image/*" multiple onchange="handleUploadGalleryPhotosDrive(this)" class="hidden">
+                    </label>
+                  </div>
+                  <div id="profGalleryUploadStatus" class="hidden p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-[11px]"></div>
+                  <div class="flex gap-1.5">
+                    <input id="profManualPhotoUrl" type="url" placeholder="Atau tempel URL foto (https://...)" class="flex-1 border border-slate-300 rounded-xl px-2.5 py-1.5 font-mono text-[11px]">
+                    <input id="profManualPhotoCap" type="text" placeholder="Keterangan foto" class="w-36 border border-slate-300 rounded-xl px-2.5 py-1.5 text-[11px]">
+                    <button type="button" onclick="addProfilePhotoByUrl()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold">Tambah</button>
+                  </div>
+                  <div id="profGalleryList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h4 class="font-extrabold text-sm text-slate-900">5. Program Unggulan</h4>
+                    <button type="button" onclick="addProfileProgramRow()" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[11px]">+ Tambah Program</button>
+                  </div>
+                  <div id="profProgramsList" class="space-y-2"></div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h4 class="font-extrabold text-sm text-slate-900">6. Profil Unit Pendidikan</h4>
+                    <button type="button" onclick="addProfileUnitRow()" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[11px]">+ Tambah Unit</button>
+                  </div>
+                  <div id="profUnitsList" class="space-y-2.5"></div>
+                </div>
+              </div>
+            </div>
+          </form>
         </section>
 
         <!-- ================= VIEW 5: PENGATURAN & USER ================= -->
@@ -1143,6 +1285,7 @@
         verify: ['Verifikasi Formulir & Jadwal Observasi', 'Validasi pembayaran formulir & tetapkan jadwal observasi calon siswa'],
         applicants: ['Data Pendaftar & Kelulusan', 'Input hasil observasi, cek privilege HRIS/SIS, dan kirim Lulus Observasi ke SIS & POS'],
         periods: ['Periode, Gelombang & Biaya Formulir', 'Atur kuota penerimaan per unit dan biaya formulir pendaftaran'],
+        profile: ['Editor Profile Sekolah SIT Al Qalam', 'Kelola konten profil, visi misi, program unggulan & galeri foto Google Drive untuk Portal Orang Tua'],
         settings: ['Pengaturan Integrasi & User', 'Koneksi SIS Utama, POS Siswa, HRIS Utama, dan user panitia SPMB']
       };
       const t = titles[viewName] || titles.dashboard;
@@ -1228,6 +1371,7 @@
       else if (currentView === 'verify') renderVerifyView();
       else if (currentView === 'applicants') renderApplicantsView();
       else if (currentView === 'periods') renderPeriodsView();
+      else if (currentView === 'profile') renderProfileEditorView();
       else if (currentView === 'settings') renderSettingsView();
     }
 
@@ -1930,6 +2074,403 @@
         await callSpmbApi('deleteSpmbPeriod', [id]);
         await reloadSpmbData(false, false);
       } catch (err) { alert(err.message || err); }
+    }
+
+    /* ================= EDITOR PROFILE SEKOLAH (PORTAL ORTU + UPLOAD DRIVE) ================= */
+    const DEFAULT_SCHOOL_PROFILE_ADMIN = {
+      heroTag: 'Berdiri Sejak 1996 • Terakreditasi & Berkarakter',
+      heroTitle: 'SIT Al Qalam Depok',
+      heroSubtitle: 'Membina Generasi Rabbani yang Cerdas, Mandiri & Berakhlakul Karimah di Bawah Naungan Yayasan Islam Al Qalam Amanah Ummat',
+      heroPhotoUrl: '',
+      aboutText: 'Sekolah Islam Terpadu (SIT) Al Qalam Depok didirikan pada tahun 1996 (diresmikan oleh tokoh nasional Mohammad Natsir) di bawah naungan Yayasan Islam Al Qalam Amanah Ummat. Mengintegrasikan kurikulum nasional dengan nilai-nilai keislaman terpadu untuk membentuk peserta didik yang unggul secara akademik sekaligus kokoh dalam akidah, ibadah, tahfidz, dan adab Islami.',
+      vision: 'Menjadi Sekolah Unggulan Kebanggaan Ummat di Kota Depok.',
+      mission: [
+        'Profesionalisme dakwah melalui pendidikan.',
+        'Penyelenggaraan Kegiatan Belajar Mengajar (KBM) yang efektif dan efisien.',
+        'Membangun pola pendidikan yang Islami dan integratif.',
+        'Membina tenaga kependidikan yang Islami, militan, dan berkualitas.',
+        'Membina dan mewujudkan Generasi Rabbani.'
+      ],
+      programs: [
+        { title: 'Kurikulum Integratif', desc: 'Memadukan Kurikulum Nasional dengan penguatan akidah, ibadah harian, dan karakter Islami.', icon: 'book-open' },
+        { title: 'Tahfidz Al-Qur\'an', desc: 'Pembinaan hafalan, tahsin bacaan, dan kecintaan terhadap Al-Qur\'an secara bertahap.', icon: 'book-heart' },
+        { title: 'Pembinaan Adab & Karakter', desc: 'Penanaman adab kepada Allah, orang tua, guru, serta kebiasaan hidup disiplin dan jujur.', icon: 'sparkles' },
+        { title: 'Belajar Aktif & Literasi', desc: 'Pembelajaran interaktif berbasis aktivitas dan proyek guna mengasah nalar kritis anak.', icon: 'lightbulb' },
+        { title: 'Full Day & Ekstrakurikuler', desc: 'Sekolah 5 hari (Senin–Jumat) didukung ragam ekskul seni, olahraga, dan kepemimpinan.', icon: 'trophy' },
+        { title: 'Fasilitas & Program Boarding', desc: 'Didukung masjid, laboratorium, perpustakaan, serta opsi layanan asrama untuk jenjang lanjutan.', icon: 'building-2' }
+      ],
+      units: [
+        {
+          unit: 'SDIT Al Qalam',
+          tagline: 'Sekolah Dasar Islam Terpadu (Kelas 1–6)',
+          desc: 'Membangun fondasi akidah, adab Islami, kemampuan membaca Al-Qur\'an, serta literasi & numerasi dasar dalam suasana belajar yang ramah anak.',
+          highlights: 'Full Day (Senin–Jumat) • Kurikulum Merdeka + Keislaman • Tahfidz & Ekskul',
+          telp: '(021) 7753433'
+        },
+        {
+          unit: 'SMPIT Al Qalam',
+          tagline: 'Sekolah Menengah Pertama Islam Terpadu (Kelas 7–9)',
+          desc: 'Mengembangkan kemandirian remaja Muslim berprestasi akademik, kepemimpinan, literasi digital, serta hafalan Al-Qur\'an dan pembiasaan ibadah.',
+          highlights: 'Pembelajaran Berbasis Proyek • Lab Komputer & IPA • Opsi Program Boarding',
+          telp: '(021) 7755912'
+        }
+      ],
+      photos: [],
+      address: 'Jl. Pemuda No. 41, Kel. Depok, Kec. Pancoran Mas, Kota Depok, Jawa Barat 16431',
+      mapsUrl: 'https://maps.google.com/?q=SIT+Al+Qalam+Jl+Pemuda+No+41+Depok',
+      websiteUrl: 'https://alqalam.sch.id',
+      contactPhone: 'SDIT (021) 7753433 • SMPIT (021) 7755912',
+      contactEmail: 'sditalqalam@gmail.com • smpit.alqalam@gmail.com'
+    };
+
+    let profileEditorState = null;
+
+    function cloneDefaultProfileAdmin_() {
+      return JSON.parse(JSON.stringify(DEFAULT_SCHOOL_PROFILE_ADMIN));
+    }
+
+    function parseSchoolProfileAdmin_(rawJson) {
+      const def = cloneDefaultProfileAdmin_();
+      if (!rawJson) return def;
+      try {
+        const parsed = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+        if (!parsed || typeof parsed !== 'object') return def;
+        return {
+          heroTag: parsed.heroTag !== undefined ? String(parsed.heroTag) : def.heroTag,
+          heroTitle: parsed.heroTitle !== undefined ? String(parsed.heroTitle) : def.heroTitle,
+          heroSubtitle: parsed.heroSubtitle !== undefined ? String(parsed.heroSubtitle) : def.heroSubtitle,
+          heroPhotoUrl: parsed.heroPhotoUrl !== undefined ? String(parsed.heroPhotoUrl) : def.heroPhotoUrl,
+          aboutText: parsed.aboutText !== undefined ? String(parsed.aboutText) : def.aboutText,
+          vision: parsed.vision !== undefined ? String(parsed.vision) : def.vision,
+          mission: Array.isArray(parsed.mission) ? parsed.mission.slice() : def.mission,
+          programs: Array.isArray(parsed.programs) ? JSON.parse(JSON.stringify(parsed.programs)) : def.programs,
+          units: Array.isArray(parsed.units) ? JSON.parse(JSON.stringify(parsed.units)) : def.units,
+          photos: Array.isArray(parsed.photos) ? JSON.parse(JSON.stringify(parsed.photos)) : def.photos,
+          address: parsed.address !== undefined ? String(parsed.address) : def.address,
+          mapsUrl: parsed.mapsUrl !== undefined ? String(parsed.mapsUrl) : def.mapsUrl,
+          websiteUrl: parsed.websiteUrl !== undefined ? String(parsed.websiteUrl) : def.websiteUrl,
+          contactPhone: parsed.contactPhone !== undefined ? String(parsed.contactPhone) : def.contactPhone,
+          contactEmail: parsed.contactEmail !== undefined ? String(parsed.contactEmail) : def.contactEmail
+        };
+      } catch (e) {
+        return def;
+      }
+    }
+
+    function syncProfileInputsToState_() {
+      if (!profileEditorState) return;
+      profileEditorState.heroTag = document.getElementById('profHeroTag')?.value?.trim() || '';
+      profileEditorState.heroTitle = document.getElementById('profHeroTitle')?.value?.trim() || '';
+      profileEditorState.heroSubtitle = document.getElementById('profHeroSubtitle')?.value?.trim() || '';
+      profileEditorState.heroPhotoUrl = document.getElementById('profHeroPhotoUrl')?.value?.trim() || '';
+      profileEditorState.aboutText = document.getElementById('profAboutText')?.value?.trim() || '';
+      profileEditorState.vision = document.getElementById('profVision')?.value?.trim() || '';
+      const misText = document.getElementById('profMissionLines')?.value || '';
+      profileEditorState.mission = misText.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      profileEditorState.address = document.getElementById('profAddress')?.value?.trim() || '';
+      profileEditorState.mapsUrl = document.getElementById('profMapsUrl')?.value?.trim() || '';
+      profileEditorState.websiteUrl = document.getElementById('profWebsiteUrl')?.value?.trim() || '';
+      profileEditorState.contactPhone = document.getElementById('profContactPhone')?.value?.trim() || '';
+      profileEditorState.contactEmail = document.getElementById('profContactEmail')?.value?.trim() || '';
+
+      const progRows = document.querySelectorAll('#profProgramsList [data-prof-prog-idx]');
+      if (progRows.length || document.getElementById('profProgramsList')) {
+        profileEditorState.programs = Array.from(progRows).map(el => ({
+          icon: el.querySelector('.prof-prog-icon')?.value || 'sparkles',
+          title: el.querySelector('.prof-prog-title')?.value?.trim() || '',
+          desc: el.querySelector('.prof-prog-desc')?.value?.trim() || ''
+        })).filter(p => p.title || p.desc);
+      }
+
+      const unitRows = document.querySelectorAll('#profUnitsList [data-prof-unit-idx]');
+      if (unitRows.length || document.getElementById('profUnitsList')) {
+        profileEditorState.units = Array.from(unitRows).map(el => ({
+          unit: el.querySelector('.prof-unit-name')?.value?.trim() || '',
+          tagline: el.querySelector('.prof-unit-tag')?.value?.trim() || '',
+          desc: el.querySelector('.prof-unit-desc')?.value?.trim() || '',
+          highlights: el.querySelector('.prof-unit-high')?.value?.trim() || '',
+          telp: el.querySelector('.prof-unit-telp')?.value?.trim() || ''
+        })).filter(u => u.unit || u.tagline);
+      }
+
+      const photoRows = document.querySelectorAll('#profGalleryList [data-prof-photo-idx]');
+      if (photoRows.length) {
+        profileEditorState.photos = Array.from(photoRows).map(el => ({
+          url: el.getAttribute('data-photo-url') || '',
+          caption: el.querySelector('.prof-photo-cap')?.value?.trim() || ''
+        })).filter(ph => ph.url);
+      }
+    }
+
+    function updateHeroPhotoPreviewAdmin() {
+      const url = document.getElementById('profHeroPhotoUrl')?.value?.trim() || '';
+      const wrap = document.getElementById('profHeroPreviewWrap');
+      const img = document.getElementById('profHeroPreviewImg');
+      if (!wrap || !img) return;
+      if (url) {
+        img.src = url;
+        wrap.classList.remove('hidden');
+      } else {
+        img.src = '';
+        wrap.classList.add('hidden');
+      }
+    }
+
+    function clearHeroPhotoUrl() {
+      const inp = document.getElementById('profHeroPhotoUrl');
+      if (inp) inp.value = '';
+      if (profileEditorState) profileEditorState.heroPhotoUrl = '';
+      updateHeroPhotoPreviewAdmin();
+    }
+
+    function renderProfileEditorDynamicLists_() {
+      if (!profileEditorState) return;
+      const galWrap = document.getElementById('profGalleryList');
+      if (galWrap) {
+        const photos = profileEditorState.photos || [];
+        galWrap.innerHTML = photos.length ? photos.map((ph, idx) => `
+          <div data-prof-photo-idx="${idx}" data-photo-url="${escHtml(ph.url)}" class="rounded-xl border border-slate-200 bg-slate-50 p-2 space-y-1.5">
+            <div class="relative rounded-lg overflow-hidden bg-slate-200 h-28">
+              <img src="${escHtml(ph.url)}" alt="${escHtml(ph.caption || 'Foto Sekolah')}" class="w-full h-full object-cover">
+              <div class="absolute top-1 right-1 flex gap-1">
+                ${idx > 0 ? `<button type="button" onclick="moveProfilePhoto(${idx}, -1)" title="Geser kiri" class="px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[10px] font-bold">&larr;</button>` : ''}
+                ${idx < photos.length - 1 ? `<button type="button" onclick="moveProfilePhoto(${idx}, 1)" title="Geser kanan" class="px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[10px] font-bold">&rarr;</button>` : ''}
+                <button type="button" onclick="removeProfilePhoto(${idx})" title="Hapus foto" class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">&times;</button>
+              </div>
+            </div>
+            <input type="text" value="${escHtml(ph.caption || '')}" placeholder="Keterangan foto..." class="prof-photo-cap w-full border border-slate-300 rounded-lg px-2 py-1 text-[11px] bg-white">
+          </div>
+        `).join('') : '<div class="col-span-2 py-6 text-center text-slate-400 border border-dashed border-slate-300 rounded-xl">Belum ada foto galeri. Klik <strong>+ Upload Foto</strong> untuk mengunggah ke Google Drive.</div>';
+      }
+
+      const iconChoices = [
+        ['book-open', 'Kurikulum / Buku'],
+        ['book-heart', 'Tahfidz / Al-Qur\'an'],
+        ['sparkles', 'Karakter & Adab'],
+        ['lightbulb', 'Inovasi / Literasi'],
+        ['trophy', 'Prestasi & Ekskul'],
+        ['building-2', 'Fasilitas / Boarding'],
+        ['shield-check', 'Aman & Nyaman'],
+        ['users', 'Komunitas / Parenting']
+      ];
+      const progWrap = document.getElementById('profProgramsList');
+      if (progWrap) {
+        const progs = profileEditorState.programs || [];
+        progWrap.innerHTML = progs.length ? progs.map((p, idx) => `
+          <div data-prof-prog-idx="${idx}" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
+            <div class="flex items-center gap-1.5">
+              <select class="prof-prog-icon border border-slate-300 rounded-lg px-2 py-1 bg-white text-[11px] font-semibold">
+                ${iconChoices.map(([val, lbl]) => `<option value="${val}" ${(p.icon || 'sparkles') === val ? 'selected' : ''}>${escHtml(lbl)}</option>`).join('')}
+              </select>
+              <input type="text" value="${escHtml(p.title || '')}" placeholder="Judul Program Unggulan" class="prof-prog-title flex-1 border border-slate-300 rounded-lg px-2 py-1 bg-white font-bold text-[11px]">
+              <button type="button" onclick="removeProfileProgramRow(${idx})" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[10px]">Hapus</button>
+            </div>
+            <input type="text" value="${escHtml(p.desc || '')}" placeholder="Deskripsi singkat 1 kalimat..." class="prof-prog-desc w-full border border-slate-300 rounded-lg px-2 py-1 bg-white text-[11px]">
+          </div>
+        `).join('') : '<div class="text-center py-3 text-slate-400">Belum ada item program unggulan.</div>';
+      }
+
+      const unitWrap = document.getElementById('profUnitsList');
+      if (unitWrap) {
+        const units = profileEditorState.units || [];
+        unitWrap.innerHTML = units.length ? units.map((u, idx) => `
+          <div data-prof-unit-idx="${idx}" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
+            <div class="grid grid-cols-12 gap-1.5 items-center">
+              <input type="text" value="${escHtml(u.unit || '')}" placeholder="Nama Unit (mis. SDIT Al Qalam)" class="prof-unit-name col-span-5 border border-slate-300 rounded-lg px-2 py-1 bg-white font-extrabold text-[11px]">
+              <input type="text" value="${escHtml(u.telp || '')}" placeholder="Telp (opsional)" class="prof-unit-telp col-span-5 border border-slate-300 rounded-lg px-2 py-1 bg-white text-[11px]">
+              <button type="button" onclick="removeProfileUnitRow(${idx})" class="col-span-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[10px]">Hapus</button>
+            </div>
+            <input type="text" value="${escHtml(u.tagline || '')}" placeholder="Subjudul / Jenjang (mis. Kelas 1–6)" class="prof-unit-tag w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold text-[11px]">
+            <textarea rows="2" placeholder="Deskripsi singkat keunggulan unit..." class="prof-unit-desc w-full border border-slate-300 rounded-lg px-2 py-1 bg-white text-[11px]">${escHtml(u.desc || '')}</textarea>
+            <input type="text" value="${escHtml(u.highlights || '')}" placeholder="Poin ringkas (pisahkan dengan • )" class="prof-unit-high w-full border border-slate-300 rounded-lg px-2 py-1 bg-white text-[11px]">
+          </div>
+        `).join('') : '<div class="text-center py-3 text-slate-400">Belum ada profil unit pendidikan.</div>';
+      }
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function renderProfileEditorView(forceReloadFromSettings) {
+      if (!profileEditorState || forceReloadFromSettings) {
+        profileEditorState = parseSchoolProfileAdmin_(spmbState.settings?.SCHOOL_PROFILE_JSON);
+      }
+      const p = profileEditorState;
+      document.getElementById('profHeroTag').value = p.heroTag || '';
+      document.getElementById('profHeroTitle').value = p.heroTitle || '';
+      document.getElementById('profHeroSubtitle').value = p.heroSubtitle || '';
+      document.getElementById('profHeroPhotoUrl').value = p.heroPhotoUrl || '';
+      document.getElementById('profAboutText').value = p.aboutText || '';
+      document.getElementById('profVision').value = p.vision || '';
+      document.getElementById('profMissionLines').value = (p.mission || []).join('\n');
+      document.getElementById('profAddress').value = p.address || '';
+      document.getElementById('profMapsUrl').value = p.mapsUrl || '';
+      document.getElementById('profWebsiteUrl').value = p.websiteUrl || '';
+      document.getElementById('profContactPhone').value = p.contactPhone || '';
+      document.getElementById('profContactEmail').value = p.contactEmail || '';
+      const linkBtn = document.getElementById('profPreviewPortalLink');
+      if (linkBtn) linkBtn.href = getResolvedParentPortalUrl();
+      updateHeroPhotoPreviewAdmin();
+      renderProfileEditorDynamicLists_();
+    }
+
+    function compressImageToJpegBase64_(file, maxDim, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+        reader.onload = ev => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Format gambar tidak didukung.'));
+          img.onload = () => {
+            const limit = maxDim || 1100;
+            const scale = Math.min(1, limit / Math.max(img.width || 1, img.height || 1));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality || 0.78));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleUploadHeroPhotoDrive(inp) {
+      const file = inp.files && inp.files[0];
+      if (!file) return;
+      const lbl = document.getElementById('profHeroUploadLbl');
+      const oldTxt = lbl ? lbl.textContent : '';
+      if (lbl) lbl.textContent = 'Mengupload ke Drive...';
+      try {
+        const dataUrl = await compressImageToJpegBase64_(file, 1200, 0.80);
+        const res = await callSpmbApi('uploadSpmbProfilePhoto', [file.name || 'hero_spmb.jpg', 'image/jpeg', dataUrl]);
+        const url = res.url || res.fallbackUrl || '';
+        document.getElementById('profHeroPhotoUrl').value = url;
+        if (profileEditorState) profileEditorState.heroPhotoUrl = url;
+        updateHeroPhotoPreviewAdmin();
+      } catch (err) {
+        alert('Gagal upload foto banner: ' + (err.message || err));
+      } finally {
+        if (lbl) lbl.textContent = oldTxt || 'Upload Foto Banner';
+        inp.value = '';
+      }
+    }
+
+    async function handleUploadGalleryPhotosDrive(inp) {
+      const files = Array.from(inp.files || []);
+      if (!files.length) return;
+      syncProfileInputsToState_();
+      const st = document.getElementById('profGalleryUploadStatus');
+      const lbl = document.getElementById('profGalleryUploadLbl');
+      if (st) st.classList.remove('hidden');
+      if (lbl) lbl.textContent = 'Mengupload...';
+      try {
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          if (st) st.textContent = `Mengompresi & mengupload ke Google Drive (${i + 1}/${files.length}): ${f.name}...`;
+          const dataUrl = await compressImageToJpegBase64_(f, 1100, 0.78);
+          const res = await callSpmbApi('uploadSpmbProfilePhoto', [f.name || `galeri_${i + 1}.jpg`, 'image/jpeg', dataUrl]);
+          const url = res.url || res.fallbackUrl || '';
+          if (url) {
+            const baseCap = String(f.name || '').replace(/\.[^.]+$/, '').replace(/[_\-]+/g, ' ').trim();
+            profileEditorState.photos = profileEditorState.photos || [];
+            profileEditorState.photos.push({ url, caption: baseCap || 'Kegiatan SIT Al Qalam' });
+          }
+        }
+        renderProfileEditorDynamicLists_();
+        if (st) st.textContent = `✓ ${files.length} foto berhasil diupload ke Google Drive! Jangan lupa klik "Simpan Profile Sekolah".`;
+      } catch (err) {
+        if (st) st.textContent = 'Upload terhenti: ' + (err.message || err);
+        alert('Gagal upload foto galeri: ' + (err.message || err));
+      } finally {
+        if (lbl) lbl.textContent = '+ Upload Foto';
+        inp.value = '';
+      }
+    }
+
+    function addProfilePhotoByUrl() {
+      const urlInp = document.getElementById('profManualPhotoUrl');
+      const capInp = document.getElementById('profManualPhotoCap');
+      const url = urlInp?.value?.trim() || '';
+      if (!url) { alert('Masukkan URL gambar terlebih dahulu.'); return; }
+      syncProfileInputsToState_();
+      profileEditorState.photos = profileEditorState.photos || [];
+      profileEditorState.photos.push({ url, caption: capInp?.value?.trim() || '' });
+      if (urlInp) urlInp.value = '';
+      if (capInp) capInp.value = '';
+      renderProfileEditorDynamicLists_();
+    }
+
+    function moveProfilePhoto(idx, delta) {
+      syncProfileInputsToState_();
+      const arr = profileEditorState.photos || [];
+      const to = idx + delta;
+      if (to < 0 || to >= arr.length) return;
+      const tmp = arr[idx];
+      arr[idx] = arr[to];
+      arr[to] = tmp;
+      renderProfileEditorDynamicLists_();
+    }
+
+    function removeProfilePhoto(idx) {
+      syncProfileInputsToState_();
+      (profileEditorState.photos || []).splice(idx, 1);
+      renderProfileEditorDynamicLists_();
+    }
+
+    function addProfileProgramRow() {
+      syncProfileInputsToState_();
+      profileEditorState.programs = profileEditorState.programs || [];
+      profileEditorState.programs.push({ icon: 'sparkles', title: '', desc: '' });
+      renderProfileEditorDynamicLists_();
+    }
+
+    function removeProfileProgramRow(idx) {
+      syncProfileInputsToState_();
+      (profileEditorState.programs || []).splice(idx, 1);
+      renderProfileEditorDynamicLists_();
+    }
+
+    function addProfileUnitRow() {
+      syncProfileInputsToState_();
+      profileEditorState.units = profileEditorState.units || [];
+      profileEditorState.units.push({ unit: '', tagline: '', desc: '', highlights: '', telp: '' });
+      renderProfileEditorDynamicLists_();
+    }
+
+    function removeProfileUnitRow(idx) {
+      syncProfileInputsToState_();
+      (profileEditorState.units || []).splice(idx, 1);
+      renderProfileEditorDynamicLists_();
+    }
+
+    function resetProfileToDefaultAdmin() {
+      if (!confirm('Isi ulang form editor dengan teks referensi SIT Al Qalam Depok? (Foto galeri yang sudah diupload dapat dipertahankan bila dipilih)')) return;
+      const keepPhotos = (profileEditorState && Array.isArray(profileEditorState.photos)) ? profileEditorState.photos.slice() : [];
+      profileEditorState = cloneDefaultProfileAdmin_();
+      if (keepPhotos.length && confirm('Pertahankan foto galeri yang sudah ada?')) {
+        profileEditorState.photos = keepPhotos;
+      }
+      renderProfileEditorView(false);
+    }
+
+    async function submitSpmbProfileForm(e) {
+      e.preventDefault();
+      syncProfileInputsToState_();
+      const btn = document.getElementById('btnSaveSchoolProfile');
+      const oldTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+      try {
+        const res = await callSpmbApi('saveSpmbSchoolProfile', [profileEditorState]);
+        spmbState.settings = spmbState.settings || {};
+        spmbState.settings.SCHOOL_PROFILE_JSON = JSON.stringify(res.profile || profileEditorState);
+        alert('Profile Sekolah berhasil disimpan! Perubahan langsung tampil di Portal Orang Tua.');
+      } catch (err) {
+        alert('Gagal menyimpan profile sekolah: ' + (err.message || err));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = oldTxt || 'Simpan Profile Sekolah'; }
+      }
     }
 
     function renderSettingsView() {

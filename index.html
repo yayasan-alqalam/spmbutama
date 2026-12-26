@@ -1021,21 +1021,14 @@
       const u = document.getElementById('loginUsername').value.trim();
       const p = document.getElementById('loginPassword').value.trim();
       btn.disabled = true;
-      btn.innerHTML = `<span class="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span> <span>Memverifikasi &amp; Memuat...</span>`;
+      btn.innerHTML = `<span class="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span> <span>Memverifikasi Akun...</span>`;
       try {
-        const SPMB_IDB_KEY = 'ALQALAM_SPMB_SNAP_V1';
-        const snap = await idbGetCacheSpmb_(SPMB_IDB_KEY);
-        const clientVer = (snap && snap.dataVersion && snap.data && (Date.now() - (snap.savedAt || 0) < 900000)) ? snap.dataVersion : '';
-        const res = await callSpmbApi('loginSpmbApp', [u, p, true, clientVer]);
+        const res = await callSpmbApi('loginSpmbApp', [u, p, false]);
         spmbState.user = res.user;
         try { sessionStorage.setItem(SPMB_SESSION_KEY, JSON.stringify(res.user)); } catch (ex) {}
-        let bootData = res.initialData || null;
-        if (bootData && bootData.unchanged) {
-          bootData = (snap && snap.data) ? snap.data : null;
-        } else if (bootData && bootData.success && bootData.dataVersion) {
-          idbPutCacheSpmb_(SPMB_IDB_KEY, { dataVersion: bootData.dataVersion, savedAt: Date.now(), data: bootData });
-        }
-        await enterSpmbApp(bootData);
+        const snap = await idbGetCacheSpmb_('ALQALAM_SPMB_SNAP_V1');
+        const hasSnap = !!(snap && snap.data && snap.data.success);
+        await enterSpmbApp(hasSnap ? snap.data : null, hasSnap);
       } catch (err) {
         errBox.textContent = err.message || 'Gagal login.';
         errBox.classList.remove('hidden');
@@ -1046,7 +1039,7 @@
       }
     }
 
-    async function enterSpmbApp(preloadedData) {
+    async function enterSpmbApp(preloadedData, needsBgSync) {
       document.getElementById('loginView').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
       initSidebarState();
@@ -1058,10 +1051,14 @@
         Object.assign(spmbState, preloadedData);
         populateGlobalSelectors();
         updateConnBadge();
+        switchSpmbView('dashboard');
+        if (needsBgSync) {
+          reloadSpmbData(false, true).catch(() => {});
+        }
       } else {
+        switchSpmbView('dashboard');
         await reloadSpmbData(false, true);
       }
-      switchSpmbView('dashboard');
     }
 
     function logoutSpmb() {
@@ -1076,9 +1073,10 @@
       try {
         if (forceFull || !spmbState.units.length) {
           const snap = !showToast ? await idbGetCacheSpmb_('ALQALAM_SPMB_SNAP_V1') : null;
-          const clientVer = (!showToast && snap && snap.dataVersion && snap.data && (Date.now() - (snap.savedAt || 0) < 900000)) ? snap.dataVersion : '';
+          const clientVer = (!showToast && snap && snap.dataVersion && snap.data) ? snap.dataVersion : '';
           let data = await callSpmbApi('getInitialSpmbAppData', [!!showToast, clientVer]);
           if (data && data.unchanged && snap && snap.data) {
+            if (spmbState.units && spmbState.units.length) return;
             data = snap.data;
           } else if (data && data.unchanged) {
             data = await callSpmbApi('getInitialSpmbAppData', [true, '']);
@@ -2528,6 +2526,7 @@
         }
       } catch (e) {}
       clearLoginFormInputs();
+      try { callSpmbApi('ping', []).catch(() => {}); } catch (e) {}
     });
   </script>
 </body>

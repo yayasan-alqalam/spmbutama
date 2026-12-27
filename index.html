@@ -1666,12 +1666,25 @@
       openModal('verifyModal');
     }
 
+    function upsertLocalApplicantSpmb_(rec) {
+      if (!rec || !rec.ID_Pendaftar) return;
+      if (!Array.isArray(spmbState.applicants)) spmbState.applicants = [];
+      const idx = spmbState.applicants.findIndex(x => x.ID_Pendaftar === rec.ID_Pendaftar);
+      if (idx >= 0) spmbState.applicants[idx] = rec;
+      else spmbState.applicants.unshift(rec);
+      updateConnBadge();
+      renderCurrentView();
+      if (spmbState.dataVersion) {
+        idbPutCacheSpmb_('ALQALAM_SPMB_SNAP_V1', { dataVersion: spmbState.dataVersion, savedAt: Date.now(), data: spmbState }).catch(() => {});
+      }
+    }
+
     async function submitVerifyAndSchedule(e) {
       e.preventDefault();
       const btn = document.getElementById('btnSaveVerifySubmit');
       btn.disabled = true;
       try {
-        await callSpmbApi('verifyFormulirAndScheduleObs', [{
+        const res = await callSpmbApi('verifyFormulirAndScheduleObs', [{
           ID_Pendaftar: document.getElementById('verIdPendaftar').value,
           Status_Formulir: document.getElementById('verStatusForm').value,
           Biaya_Formulir_Nominal: Number(document.getElementById('verBiayaForm').value) || 0,
@@ -1685,7 +1698,8 @@
           Catatan_Jadwal: document.getElementById('verCatatanJadwal').value.trim()
         }]);
         closeModal('verifyModal');
-        await reloadSpmbData(false, false);
+        if (res && res.record) upsertLocalApplicantSpmb_(res.record);
+        else await reloadSpmbData(false, false);
       } catch (err) { alert(err.message || err); }
       finally { btn.disabled = false; }
     }
@@ -1744,7 +1758,8 @@
           autoPromote: !!document.getElementById('obsAutoPromoteCb').checked
         }]);
         closeModal('obsResultModal');
-        await reloadSpmbData(false, false);
+        if (res && res.record) upsertLocalApplicantSpmb_(res.record);
+        else await reloadSpmbData(false, false);
         if (res.integrationMsg) alert(res.integrationMsg);
       } catch (err) { alert(err.message || err); }
       finally { btn.disabled = false; btn.innerText = 'Simpan Hasil Seleksi'; }
@@ -1791,7 +1806,7 @@
     async function submitApplicantModal(e) {
       e.preventDefault();
       try {
-        await callSpmbApi('saveSpmbApplicantAdmin', [{
+        const res = await callSpmbApi('saveSpmbApplicantAdmin', [{
           ID_Pendaftar: document.getElementById('appId').value,
           Tahun_Ajaran: document.getElementById('appTa').value.trim(),
           Unit_Sekolah: document.getElementById('appUnit').value,
@@ -1812,7 +1827,8 @@
           Alamat_Lengkap: document.getElementById('appAlamat').value.trim()
         }]);
         closeModal('applicantModal');
-        await reloadSpmbData(false, false);
+        if (res && res.record) upsertLocalApplicantSpmb_(res.record);
+        else await reloadSpmbData(false, false);
       } catch (err) { alert(err.message || err); }
     }
 
@@ -2900,7 +2916,7 @@
       const btn = document.getElementById('btnSaveFrmPay');
       if (btn) btn.disabled = true;
       try {
-        await callSpmbApi('saveFormulirPaymentAdmin', [{
+        const res = await callSpmbApi('saveFormulirPaymentAdmin', [{
           ID_Pendaftar: document.getElementById('frmPayId').value,
           Status_Formulir: document.getElementById('frmPayStatus').value,
           Tanggal_Verifikasi_Formulir: document.getElementById('frmPayTgl').value,
@@ -2910,7 +2926,8 @@
           Verifikator_Formulir: spmbState.user?.Nama_Lengkap || spmbState.user?.Username || 'Panitia'
         }]);
         closeModal('formulirPayModal');
-        await reloadSpmbData(false, false);
+        if (res && res.record) upsertLocalApplicantSpmb_(res.record);
+        else await reloadSpmbData(false, false);
       } catch (err) {
         alert(err.message || err);
       } finally {

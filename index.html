@@ -333,10 +333,40 @@
               </div>
             </div>
 
+            <div id="appBulkActionBar" class="hidden flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px]">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 font-extrabold"><span id="appSelectedCountLbl">0</span> dipilih</span>
+                <select id="appBulkStatusSelect" onchange="onAppBulkStatusChange()" class="border border-amber-300 rounded-lg px-2 py-1 bg-white font-bold text-slate-800">
+                  <option value="Lulus Observasi">Set: Lulus Observasi</option>
+                  <option value="Terjadwal">Set: Terjadwal</option>
+                  <option value="Cadangan">Set: Cadangan</option>
+                  <option value="Tidak Diterima">Set: Tidak Diterima</option>
+                  <option value="Menunggu">Set: Menunggu</option>
+                </select>
+                <label id="appBulkPromoteWrap" class="inline-flex items-center gap-1.5 font-bold text-emerald-950 cursor-pointer">
+                  <input id="appBulkAutoPromoteCb" type="checkbox" class="rounded border-emerald-500 text-emerald-700">
+                  <span>Langsung kirim ke SIS &amp; POS (jika Lulus)</span>
+                </label>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="btnApplyBulkSelection" onclick="applyBulkSpmbSelectionUI()" class="px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold shadow-sm">Terapkan Seleksi Massal</button>
+                <button type="button" onclick="clearSelectedSpmbRows()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold">Batal Pilih</button>
+              </div>
+            </div>
+
+            <div id="spmbBgSyncBanner" class="hidden flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-[11px] font-bold text-sky-900">
+              <div class="flex items-center gap-2">
+                <span class="inline-block w-3.5 h-3.5 border-2 border-sky-300 border-t-sky-700 rounded-full animate-spin"></span>
+                <span id="spmbBgSyncText">Menyinkronkan ke SIS &amp; POS...</span>
+              </div>
+              <span id="spmbBgSyncCount" class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px]"></span>
+            </div>
+
             <div class="overflow-x-auto rounded-xl border border-slate-200">
               <table class="w-full text-[11px] text-left">
                 <thead class="bg-emerald-900 text-white text-[10px] uppercase">
                   <tr>
+                    <th class="py-2 px-2 text-center w-8"><input type="checkbox" id="appSelectAllCb" onchange="toggleSelectAllSpmbRows(this.checked)" title="Pilih semua pada halaman ini" class="rounded border-emerald-300 text-amber-400"></th>
                     <th class="py-2 px-2.5">No. Daftar &amp; Siswa</th>
                     <th class="py-2 px-2.5">Unit &amp; Gelombang</th>
                     <th class="py-2 px-2.5">Privilege / Keringanan</th>
@@ -754,14 +784,26 @@
 
         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
           <div class="font-extrabold text-[11px] uppercase text-slate-600">Validasi Privilege Diskon (HRIS &amp; SIS Utama)</div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="relative" id="obsPegawaiWrap">
               <label class="block font-bold mb-1">Pegawai Yayasan (HRIS)</label>
-              <select id="obsPegawaiSelect" onchange="onObsPegawaiChange()" class="w-full border rounded-xl px-2.5 py-2 bg-white font-semibold"></select>
+              <input id="obsPegawaiId" type="hidden">
+              <div class="relative flex items-center">
+                <input id="obsPegawaiSearch" type="text" autocomplete="off" onfocus="openObsPegawaiDropdown()" oninput="onObsPegawaiSearchInput()" placeholder="Ketik nama pegawai / unit..." class="w-full border border-slate-300 rounded-xl pl-2.5 pr-7 py-2 bg-white font-semibold">
+                <button type="button" id="btnClearObsPegawai" onclick="clearObsPegawaiChoice()" title="Bukan Anak Pegawai" class="hidden absolute right-2 text-slate-400 hover:text-rose-600 font-extrabold text-sm">&times;</button>
+              </div>
+              <div id="obsPegawaiDropdown" class="hidden absolute z-40 left-0 right-0 mt-1 max-h-48 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl divide-y divide-slate-100"></div>
+              <div id="obsPegawaiBadge" class="hidden mt-1 text-[10px] font-bold text-emerald-800"></div>
             </div>
-            <div>
+            <div class="relative" id="obsSaudaraWrap">
               <label class="block font-bold mb-1">Saudara Kandung Aktif (SIS)</label>
-              <select id="obsSaudaraSelect" class="w-full border rounded-xl px-2.5 py-2 bg-white font-semibold"></select>
+              <input id="obsSaudaraId" type="hidden">
+              <div class="relative flex items-center">
+                <input id="obsSaudaraSearch" type="text" autocomplete="off" onfocus="openObsSaudaraDropdown()" oninput="onObsSaudaraSearchInput()" placeholder="Ketik nama kakak / ortu / unit..." class="w-full border border-slate-300 rounded-xl pl-2.5 pr-7 py-2 bg-white font-semibold">
+                <button type="button" id="btnClearObsSaudara" onclick="clearObsSaudaraChoice()" title="Tidak Ada Saudara Aktif" class="hidden absolute right-2 text-slate-400 hover:text-rose-600 font-extrabold text-sm">&times;</button>
+              </div>
+              <div id="obsSaudaraDropdown" class="hidden absolute z-40 left-0 right-0 mt-1 max-h-48 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl divide-y divide-slate-100"></div>
+              <div id="obsSaudaraBadge" class="hidden mt-1 text-[10px] font-bold text-sky-800"></div>
             </div>
           </div>
         </div>
@@ -1069,6 +1111,9 @@
       settings: {}
     };
     let currentView = 'dashboard';
+    let selectedSpmbIds = new Set();
+    let spmbBgSyncQueue = [];
+    let spmbBgSyncRunning = false;
 
     const DEFAULT_SPMB_API_URL = 'https://script.google.com/macros/s/AKfycbybIeWSSK7qJr5f11THgXXHj9eMI-QriRID0h90WPZtTk3SmbJeZeROkDTTrhhwFNHv/exec';
     const STORAGE_SPMB_API = 'ALQALAM_SPMB_API_URL_V1';
@@ -1606,11 +1651,11 @@
       }).join('') : `<tr><td colspan="7" class="py-8 text-center text-slate-400">Tidak ada pendaftar pada filter antrean ini.</td></tr>`;
     }
 
-    function renderApplicantsView() {
+    function getFilteredApplicantsViewRows_() {
       const q = String(document.getElementById('appSearchInput')?.value || '').trim().toLowerCase();
       const st = document.getElementById('appStatusFilter')?.value || 'ALL';
       const mig = document.getElementById('appMigrasiFilter')?.value || 'ALL';
-      const rows = getFilteredApplicants().filter(a => {
+      return getFilteredApplicants().filter(a => {
         if (st !== 'ALL' && a.Status_Seleksi !== st) return false;
         if (mig === 'READY_MIGRATE' && !(a.Status_Seleksi === 'Lulus Observasi' && a.Status_Migrasi_SIS !== 'Sudah')) return false;
         if (mig === 'READY_POS' && !(a.Status_Migrasi_SIS === 'Sudah' && a.Status_Tagihan_POS !== 'Sudah')) return false;
@@ -1621,7 +1666,97 @@
         }
         return true;
       });
+    }
+
+    function updateSpmbBulkActionBar_() {
+      const bar = document.getElementById('appBulkActionBar');
+      const cntLbl = document.getElementById('appSelectedCountLbl');
+      const cnt = selectedSpmbIds.size;
+      if (cntLbl) cntLbl.textContent = String(cnt);
+      if (bar) bar.classList.toggle('hidden', cnt === 0);
+      onAppBulkStatusChange();
+    }
+
+    function onAppBulkStatusChange() {
+      const st = document.getElementById('appBulkStatusSelect')?.value || '';
+      const wrap = document.getElementById('appBulkPromoteWrap');
+      if (wrap) wrap.classList.toggle('hidden', st !== 'Lulus Observasi');
+    }
+
+    function toggleSpmbRowSelect(id, checked) {
+      if (checked) selectedSpmbIds.add(id);
+      else selectedSpmbIds.delete(id);
+      updateSpmbBulkActionBar_();
+    }
+
+    function toggleSelectAllSpmbRows(checked) {
+      document.querySelectorAll('.app-row-cb').forEach(cb => {
+        cb.checked = !!checked;
+        const id = cb.getAttribute('data-id');
+        if (!id) return;
+        if (checked) selectedSpmbIds.add(id);
+        else selectedSpmbIds.delete(id);
+      });
+      updateSpmbBulkActionBar_();
+    }
+
+    function clearSelectedSpmbRows() {
+      selectedSpmbIds.clear();
+      const allCb = document.getElementById('appSelectAllCb');
+      if (allCb) allCb.checked = false;
+      document.querySelectorAll('.app-row-cb').forEach(cb => { cb.checked = false; });
+      updateSpmbBulkActionBar_();
+    }
+
+    async function applyBulkSpmbSelectionUI() {
+      const ids = Array.from(selectedSpmbIds);
+      if (!ids.length) { alert('Centang minimal 1 pendaftar terlebih dahulu.'); return; }
+      const newStatus = document.getElementById('appBulkStatusSelect')?.value || 'Lulus Observasi';
+      const autoProm = newStatus === 'Lulus Observasi' && !!document.getElementById('appBulkAutoPromoteCb')?.checked;
+      const msg = autoProm
+        ? `Ubah status seleksi ${ids.length} pendaftar menjadi "${newStatus}" dan langsung kirim ke SIS & POS?`
+        : `Ubah status seleksi ${ids.length} pendaftar menjadi "${newStatus}"?`;
+      if (!confirm(msg)) return;
+      const btn = document.getElementById('btnApplyBulkSelection');
+      const oldTxt = btn ? btn.innerText : '';
+      if (btn) { btn.disabled = true; btn.innerText = 'Menyimpan...'; }
+      try {
+        const res = await callSpmbApi('bulkUpdateSpmbSelection', [{
+          ids,
+          statusSeleksi: newStatus,
+          autoPromote: autoProm
+        }]);
+        if (Array.isArray(res.updatedRecords)) {
+          res.updatedRecords.forEach(rec => {
+            const idx = (spmbState.applicants || []).findIndex(x => x.ID_Pendaftar === rec.ID_Pendaftar);
+            if (idx >= 0) spmbState.applicants[idx] = rec;
+          });
+          if (spmbState.dataVersion) {
+            idbPutCacheSpmb_('ALQALAM_SPMB_SNAP_V1', { dataVersion: spmbState.dataVersion, savedAt: Date.now(), data: spmbState }).catch(() => {});
+          }
+        }
+        clearSelectedSpmbRows();
+        updateConnBadge();
+        renderCurrentView();
+        const extra = autoProm ? ` | SIS: ${res.sisOk || 0}, POS: ${res.posOk || 0}` : '';
+        alert(`Seleksi massal selesai (${res.updatedCount || 0} siswa diperbarui${extra}).${res.error ? '\nCatatan: ' + res.error : ''}`);
+      } catch (err) {
+        alert(err.message || err);
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = oldTxt || 'Terapkan Seleksi Massal'; }
+      }
+    }
+
+    function renderApplicantsView() {
+      const q = String(document.getElementById('appSearchInput')?.value || '').trim().toLowerCase();
+      const st = document.getElementById('appStatusFilter')?.value || 'ALL';
+      const mig = document.getElementById('appMigrasiFilter')?.value || 'ALL';
+      const rows = getFilteredApplicantsViewRows_();
       const pageRows = applySpmbTablePagination('applicants', rows, { tbodyId: 'applicantsTableBody', filterKey: `${st}|${mig}|${q}|${rows.length}`, rerender: renderApplicantsView });
+      const allOnPageChecked = pageRows.length > 0 && pageRows.every(a => selectedSpmbIds.has(a.ID_Pendaftar));
+      const allCb = document.getElementById('appSelectAllCb');
+      if (allCb) allCb.checked = allOnPageChecked;
+      updateSpmbBulkActionBar_();
       document.getElementById('applicantsTableBody').innerHTML = pageRows.length ? pageRows.map(a => {
         const priv = [];
         if (a.Is_Anak_Karyawan === 'Ya') priv.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold text-[9px]">Anak Karyawan</span>`);
@@ -1631,8 +1766,10 @@
         const selBadge = a.Status_Seleksi === 'Lulus Observasi' ? 'bg-emerald-100 text-emerald-800' : (a.Status_Seleksi === 'Tidak Diterima' ? 'bg-rose-100 text-rose-700' : (a.Status_Seleksi === 'Terjadwal' ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-900'));
         const sisBadge = a.Status_Migrasi_SIS === 'Sudah' ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[9px]">SIS OK</span>` : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[9px]">SIS Belum</span>`;
         const posBadge = a.Status_Tagihan_POS === 'Sudah' ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[9px]">POS OK</span>` : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[9px]">POS Belum</span>`;
+        const isChecked = selectedSpmbIds.has(a.ID_Pendaftar);
         return `
-          <tr class="hover:bg-slate-50">
+          <tr class="hover:bg-slate-50 ${isChecked ? 'bg-amber-50/40' : ''}">
+            <td class="py-2 px-2 text-center"><input type="checkbox" class="app-row-cb rounded border-slate-300 text-emerald-700" data-id="${escHtml(a.ID_Pendaftar)}" ${isChecked ? 'checked' : ''} onchange="toggleSpmbRowSelect('${escHtml(a.ID_Pendaftar)}', this.checked)"></td>
             <td class="py-2 px-2.5"><div class="font-extrabold text-emerald-900">${escHtml(a.No_Pendaftaran)}</div><div class="font-bold text-slate-900">${escHtml(a.Nama_Lengkap)} (${escHtml(a.JK)})</div><div class="text-[10px] text-slate-400">Asal: ${escHtml(a.Asal_Sekolah || '-')}</div></td>
             <td class="py-2 px-2.5"><div class="font-bold">${escHtml(a.Unit_Sekolah)}</div><div class="text-[10px] text-slate-500">${escHtml(a.Tingkat_Tujuan)} &bull; ${escHtml(a.Gelombang_Daftar)} (${escHtml(a.Tahun_Ajaran)})</div></td>
             <td class="py-2 px-2.5 space-x-1 space-y-1">${priv.length ? priv.join('') : '<span class="text-slate-400">Reguler</span>'}</td>
@@ -1646,7 +1783,7 @@
             </td>
           </tr>
         `;
-      }).join('') : `<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada data pendaftar.</td></tr>`;
+      }).join('') : `<tr><td colspan="8" class="py-8 text-center text-slate-400">Belum ada data pendaftar.</td></tr>`;
     }
 
     function openVerifyModal(id) {
@@ -1704,6 +1841,104 @@
       finally { btn.disabled = false; }
     }
 
+    function selectObsPegawaiChoice(pegId) {
+      const peg = pegId ? (spmbState.hrisEmployees || []).find(x => x.ID_Pegawai === pegId) : null;
+      document.getElementById('obsPegawaiId').value = peg ? peg.ID_Pegawai : '';
+      document.getElementById('obsPegawaiSearch').value = peg ? `${peg.Nama_Lengkap} (${peg.Unit || '-'} • MK ${peg.Masa_Kerja_Tahun} thn)` : '';
+      document.getElementById('obsPegawaiDropdown')?.classList.add('hidden');
+      document.getElementById('btnClearObsPegawai')?.classList.toggle('hidden', !peg);
+      const b = document.getElementById('obsPegawaiBadge');
+      if (b) {
+        b.classList.toggle('hidden', !peg);
+        b.textContent = peg ? `Terpilih: ${peg.Nama_Lengkap} • MK ${peg.Masa_Kerja_Tahun} tahun` : '';
+      }
+    }
+
+    function clearObsPegawaiChoice() {
+      selectObsPegawaiChoice('');
+    }
+
+    function openObsPegawaiDropdown() {
+      filterObsPegawaiDropdown_();
+      document.getElementById('obsPegawaiDropdown')?.classList.remove('hidden');
+    }
+
+    function onObsPegawaiSearchInput() {
+      document.getElementById('obsPegawaiId').value = '';
+      document.getElementById('btnClearObsPegawai')?.classList.add('hidden');
+      document.getElementById('obsPegawaiBadge')?.classList.add('hidden');
+      openObsPegawaiDropdown();
+    }
+
+    function filterObsPegawaiDropdown_() {
+      const dd = document.getElementById('obsPegawaiDropdown');
+      const q = String(document.getElementById('obsPegawaiSearch')?.value || '').trim().toLowerCase();
+      if (!dd) return;
+      const list = (spmbState.hrisEmployees || []).filter(p => {
+        if (!q) return true;
+        return `${p.Nama_Lengkap || ''} ${p.Unit || ''} ${p.Jabatan || ''} ${p.NIP || ''}`.toLowerCase().includes(q);
+      });
+      dd.innerHTML = list.length ? list.slice(0, 35).map(p => `
+        <button type="button" onclick="selectObsPegawaiChoice('${escHtml(p.ID_Pegawai)}')" class="w-full text-left px-3 py-2 hover:bg-emerald-50 text-[11px]">
+          <div class="font-bold text-slate-900">${escHtml(p.Nama_Lengkap)}</div>
+          <div class="text-[10px] text-slate-500">${escHtml(p.Unit || '-')} &bull; MK ${p.Masa_Kerja_Tahun} thn</div>
+        </button>
+      `).join('') : `<div class="p-3 text-center text-[11px] text-slate-400">Pegawai tidak ditemukan.</div>`;
+    }
+
+    function selectObsSaudaraChoice(sisId) {
+      const sdr = sisId ? (spmbState.sisStudents || []).find(x => x.ID_Siswa === sisId) : null;
+      document.getElementById('obsSaudaraId').value = sdr ? sdr.ID_Siswa : '';
+      document.getElementById('obsSaudaraSearch').value = sdr ? `${sdr.Nama_Lengkap} (${sdr.Unit_Sekolah || '-'} • ${sdr.Tingkat_Kelas || '-'})` : '';
+      document.getElementById('obsSaudaraDropdown')?.classList.add('hidden');
+      document.getElementById('btnClearObsSaudara')?.classList.toggle('hidden', !sdr);
+      const b = document.getElementById('obsSaudaraBadge');
+      if (b) {
+        b.classList.toggle('hidden', !sdr);
+        b.textContent = sdr ? `Terpilih: ${sdr.Nama_Lengkap} (${sdr.Unit_Sekolah} • ${sdr.Tingkat_Kelas})` : '';
+      }
+    }
+
+    function clearObsSaudaraChoice() {
+      selectObsSaudaraChoice('');
+    }
+
+    function openObsSaudaraDropdown() {
+      filterObsSaudaraDropdown_();
+      document.getElementById('obsSaudaraDropdown')?.classList.remove('hidden');
+    }
+
+    function onObsSaudaraSearchInput() {
+      document.getElementById('obsSaudaraId').value = '';
+      document.getElementById('btnClearObsSaudara')?.classList.add('hidden');
+      document.getElementById('obsSaudaraBadge')?.classList.add('hidden');
+      openObsSaudaraDropdown();
+    }
+
+    function filterObsSaudaraDropdown_() {
+      const dd = document.getElementById('obsSaudaraDropdown');
+      const q = String(document.getElementById('obsSaudaraSearch')?.value || '').trim().toLowerCase();
+      if (!dd) return;
+      const list = (spmbState.sisStudents || []).filter(s => {
+        if (/alumni|lulus/i.test(s.Status_Siswa || '')) return false;
+        if (!q) return true;
+        return `${s.Nama_Lengkap || ''} ${s.Unit_Sekolah || ''} ${s.Tingkat_Kelas || ''} ${s.NIS || ''} ${s.Nama_Ayah || ''} ${s.Nama_Ibu || ''}`.toLowerCase().includes(q);
+      });
+      dd.innerHTML = list.length ? list.slice(0, 40).map(s => `
+        <button type="button" onclick="selectObsSaudaraChoice('${escHtml(s.ID_Siswa)}')" class="w-full text-left px-3 py-2 hover:bg-sky-50 text-[11px]">
+          <div class="font-bold text-slate-900">${escHtml(s.Nama_Lengkap)}</div>
+          <div class="text-[10px] text-slate-500">${escHtml(s.Unit_Sekolah || '-')} &bull; ${escHtml(s.Tingkat_Kelas || '-')} ${(s.Nama_Ayah || s.Nama_Ibu) ? '&bull; Ortu: ' + escHtml(s.Nama_Ayah || s.Nama_Ibu) : ''}</div>
+        </button>
+      `).join('') : `<div class="p-3 text-center text-[11px] text-slate-400">Siswa aktif tidak ditemukan.</div>`;
+    }
+
+    document.addEventListener('click', (ev) => {
+      const pw = document.getElementById('obsPegawaiWrap');
+      if (pw && !pw.contains(ev.target)) document.getElementById('obsPegawaiDropdown')?.classList.add('hidden');
+      const sw = document.getElementById('obsSaudaraWrap');
+      if (sw && !sw.contains(ev.target)) document.getElementById('obsSaudaraDropdown')?.classList.add('hidden');
+    });
+
     function openObsResultModal(id) {
       const a = (spmbState.applicants || []).find(x => x.ID_Pendaftar === id);
       if (!a) return;
@@ -1713,11 +1948,17 @@
       document.getElementById('obsTingkat').value = a.Tingkat_Tujuan || 'Kelas 1';
       document.getElementById('obsGelombang').value = a.Gelombang_Daftar || 'Gelombang 1';
 
-      const pegSel = document.getElementById('obsPegawaiSelect');
-      pegSel.innerHTML = `<option value="">-- Bukan Anak Pegawai --</option>` + (spmbState.hrisEmployees || []).map(p => `<option value="${escHtml(p.ID_Pegawai)}" ${a.Pegawai_ID_Ortu === p.ID_Pegawai ? 'selected' : ''}>${escHtml(p.Nama_Lengkap)} (${escHtml(p.Unit || '-')} • MK ${p.Masa_Kerja_Tahun} thn)</option>`).join('');
+      selectObsPegawaiChoice(a.Pegawai_ID_Ortu || '');
+      if (!a.Pegawai_ID_Ortu && a.Pegawai_Nama_Ortu) {
+        const pegMatch = (spmbState.hrisEmployees || []).find(p => String(p.Nama_Lengkap || '').trim().toLowerCase() === String(a.Pegawai_Nama_Ortu).trim().toLowerCase());
+        if (pegMatch) selectObsPegawaiChoice(pegMatch.ID_Pegawai);
+        else document.getElementById('obsPegawaiSearch').value = a.Pegawai_Nama_Ortu;
+      }
 
-      const sdrSel = document.getElementById('obsSaudaraSelect');
-      sdrSel.innerHTML = `<option value="">-- Tidak Ada Saudara Aktif --</option>` + (spmbState.sisStudents || []).filter(s => !/alumni|lulus/i.test(s.Status_Siswa || '')).map(s => `<option value="${escHtml(s.ID_Siswa)}" ${a.Saudara_ID === s.ID_Siswa ? 'selected' : ''}>${escHtml(s.Nama_Lengkap)} (${escHtml(s.Unit_Sekolah)} • ${escHtml(s.Tingkat_Kelas)})</option>`).join('');
+      selectObsSaudaraChoice(a.Saudara_ID || '');
+      if (!a.Saudara_ID && a.Saudara_Nama) {
+        document.getElementById('obsSaudaraSearch').value = a.Saudara_Nama;
+      }
 
       document.getElementById('obsStatusSeleksi').value = a.Status_Seleksi === 'Menunggu' ? 'Lulus Observasi' : a.Status_Seleksi;
       document.getElementById('obsNilai').value = a.Nilai_Observasi || '';
@@ -1729,38 +1970,99 @@
 
     function onObsPegawaiChange() {}
 
+    function updateSpmbBgBanner_() {
+      const b = document.getElementById('spmbBgSyncBanner');
+      const txt = document.getElementById('spmbBgSyncText');
+      const cnt = document.getElementById('spmbBgSyncCount');
+      if (!b) return;
+      if (!spmbBgSyncRunning && !spmbBgSyncQueue.length) {
+        b.classList.add('hidden');
+        return;
+      }
+      b.classList.remove('hidden');
+      const cur = spmbBgSyncQueue[0];
+      if (txt) txt.textContent = cur ? `Sinkronisasi SIS & POS di latar belakang: ${cur.nama}...` : 'Menyinkronkan ke SIS & POS...';
+      if (cnt) cnt.textContent = `${spmbBgSyncQueue.length} antrean`;
+    }
+
+    function enqueueSpmbBgPromote_(id, nama, syncExistingUnpaid) {
+      if (!id) return;
+      if (!spmbBgSyncQueue.some(q => q.id === id)) {
+        spmbBgSyncQueue.push({ id, nama: nama || id, syncExistingUnpaid: !!syncExistingUnpaid });
+      }
+      updateSpmbBgBanner_();
+      if (!spmbBgSyncRunning) processSpmbBgPromoteQueue_();
+    }
+
+    async function processSpmbBgPromoteQueue_() {
+      if (spmbBgSyncRunning) return;
+      spmbBgSyncRunning = true;
+      try {
+        while (spmbBgSyncQueue.length) {
+          updateSpmbBgBanner_();
+          const job = spmbBgSyncQueue[0];
+          try {
+            const res = await callSpmbApi('promoteSpmbApplicantBatch', [[job.id], true, !!job.syncExistingUnpaid]);
+            if (Array.isArray(res.updatedRecords) && res.updatedRecords.length) {
+              upsertLocalApplicantSpmb_(res.updatedRecords[0]);
+            }
+            if (res.error) console.warn('Sync latar belakang SIS/POS:', res.error);
+          } catch (e) {
+            console.warn('Gagal sync latar belakang:', e);
+          }
+          spmbBgSyncQueue.shift();
+          updateSpmbBgBanner_();
+        }
+      } finally {
+        spmbBgSyncRunning = false;
+        updateSpmbBgBanner_();
+      }
+    }
+
     async function submitObsResultAndPromote(e) {
       e.preventDefault();
-      const pegId = document.getElementById('obsPegawaiSelect').value;
-      const peg = (spmbState.hrisEmployees || []).find(x => x.ID_Pegawai === pegId);
-      const sdrId = document.getElementById('obsSaudaraSelect').value;
-      const sdr = (spmbState.sisStudents || []).find(x => x.ID_Siswa === sdrId);
+      const id = document.getElementById('obsIdPendaftar').value;
+      const prev = (spmbState.applicants || []).find(x => x.ID_Pendaftar === id) || {};
+      const pegId = document.getElementById('obsPegawaiId').value;
+      const peg = pegId ? (spmbState.hrisEmployees || []).find(x => x.ID_Pegawai === pegId) : null;
+      const sdrId = document.getElementById('obsSaudaraId').value;
+      const sdr = sdrId ? (spmbState.sisStudents || []).find(x => x.ID_Siswa === sdrId) : null;
+      const payload = {
+        ID_Pendaftar: id,
+        Tahun_Ajaran: document.getElementById('obsTa').value.trim(),
+        Tingkat_Tujuan: document.getElementById('obsTingkat').value.trim(),
+        Gelombang_Daftar: document.getElementById('obsGelombang').value.trim(),
+        Is_Anak_Karyawan: peg ? 'Ya' : 'Tidak',
+        Pegawai_ID_Ortu: peg ? peg.ID_Pegawai : '',
+        Pegawai_Nama_Ortu: peg ? peg.Nama_Lengkap : '',
+        Masa_Kerja_Tahun: peg ? peg.Masa_Kerja_Tahun : 0,
+        Punya_Saudara_Aktif: sdr ? 'Ya' : 'Tidak',
+        Saudara_ID: sdr ? sdr.ID_Siswa : '',
+        Saudara_Nama: sdr ? sdr.Nama_Lengkap : '',
+        Status_Seleksi: document.getElementById('obsStatusSeleksi').value,
+        Nilai_Observasi: document.getElementById('obsNilai').value.trim(),
+        Catatan_Negosiasi_Yatim: document.getElementById('obsNegoYatim').value.trim(),
+        Catatan_Observasi: document.getElementById('obsCatatan').value.trim(),
+        autoPromote: false
+      };
+
+      const wantAutoPromote = !!document.getElementById('obsAutoPromoteCb').checked && payload.Status_Seleksi === 'Lulus Observasi';
+      const syncKeys = ['Tahun_Ajaran', 'Tingkat_Tujuan', 'Gelombang_Daftar', 'Is_Anak_Karyawan', 'Pegawai_ID_Ortu', 'Punya_Saudara_Aktif', 'Saudara_ID', 'Catatan_Negosiasi_Yatim', 'Catatan_Observasi'];
+      const alreadyFull = prev.Status_Migrasi_SIS === 'Sudah' && prev.Status_Tagihan_POS === 'Sudah';
+      const changedSync = syncKeys.some(k => String(prev[k] || '').trim() !== String(payload[k] || '').trim());
+      const needBgSync = wantAutoPromote && (!alreadyFull || changedSync);
+
       const btn = document.getElementById('btnSaveObsResult');
       btn.disabled = true;
-      btn.innerText = 'Menyimpan & Sinkron...';
+      btn.innerText = 'Menyimpan...';
       try {
-        const res = await callSpmbApi('saveObservationResultAndPromote', [{
-          ID_Pendaftar: document.getElementById('obsIdPendaftar').value,
-          Tahun_Ajaran: document.getElementById('obsTa').value.trim(),
-          Tingkat_Tujuan: document.getElementById('obsTingkat').value.trim(),
-          Gelombang_Daftar: document.getElementById('obsGelombang').value.trim(),
-          Is_Anak_Karyawan: peg ? 'Ya' : 'Tidak',
-          Pegawai_ID_Ortu: peg ? peg.ID_Pegawai : '',
-          Pegawai_Nama_Ortu: peg ? peg.Nama_Lengkap : '',
-          Masa_Kerja_Tahun: peg ? peg.Masa_Kerja_Tahun : 0,
-          Punya_Saudara_Aktif: sdr ? 'Ya' : 'Tidak',
-          Saudara_ID: sdr ? sdr.ID_Siswa : '',
-          Saudara_Nama: sdr ? sdr.Nama_Lengkap : '',
-          Status_Seleksi: document.getElementById('obsStatusSeleksi').value,
-          Nilai_Observasi: document.getElementById('obsNilai').value.trim(),
-          Catatan_Negosiasi_Yatim: document.getElementById('obsNegoYatim').value.trim(),
-          Catatan_Observasi: document.getElementById('obsCatatan').value.trim(),
-          autoPromote: !!document.getElementById('obsAutoPromoteCb').checked
-        }]);
+        const res = await callSpmbApi('saveObservationResultAndPromote', [payload]);
         closeModal('obsResultModal');
         if (res && res.record) upsertLocalApplicantSpmb_(res.record);
         else await reloadSpmbData(false, false);
-        if (res.integrationMsg) alert(res.integrationMsg);
+        if (needBgSync) {
+          enqueueSpmbBgPromote_(id, (res && res.record && res.record.Nama_Lengkap) || prev.Nama_Lengkap || id, prev.Status_Tagihan_POS === 'Sudah');
+        }
       } catch (err) { alert(err.message || err); }
       finally { btn.disabled = false; btn.innerText = 'Simpan Hasil Seleksi'; }
     }

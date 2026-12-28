@@ -1130,13 +1130,29 @@
       return DEFAULT_SPMB_API_URL;
     }
 
+    function notifySpmbMutated_(fnName) {
+      if (!/^(save|delete|update|verify|promote|bulk|upload|mark)/i.test(String(fnName || ''))) return;
+      const msg = { type: 'alqalam-module-mutated', sourceApp: 'spmb', fn: String(fnName || ''), ts: Date.now() };
+      try { localStorage.setItem('ALQALAM_LAST_MUTATION_V1', String(msg.ts)); } catch (e) {}
+      try { if (window.parent && window.parent !== window) window.parent.postMessage(msg, '*'); } catch (e) {}
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          if (!window.__alqalamSyncBc) window.__alqalamSyncBc = new BroadcastChannel('alqalam_erp_sync_v1');
+          window.__alqalamSyncBc.postMessage(msg);
+        }
+      } catch (e) {}
+    }
+
     function callSpmbApi(fnName, args) {
       if (isRunningInsideGasSpmb()) {
         return new Promise((resolve, reject) => {
           google.script.run
             .withSuccessHandler(res => {
               if (res && res.success === false && res.error) reject(new Error(res.error));
-              else resolve(res);
+              else {
+                notifySpmbMutated_(fnName);
+                resolve(res);
+              }
             })
             .withFailureHandler(err => reject(new Error(err && err.message ? err.message : String(err))))
             [fnName](...(args || []));
@@ -1155,6 +1171,7 @@
         return r.json();
       }).then(res => {
         if (res && res.success === false && res.error) throw new Error(res.error);
+        notifySpmbMutated_(fnName);
         return res;
       });
     }
@@ -1306,12 +1323,38 @@
       clearLoginFormInputs();
     }
 
-    async function reloadSpmbData(showToast, forceFull) {
+    let __spmbAutoSyncTimer = null;
+    let __spmbLastSyncAt = 0;
+    function scheduleSpmbAutoSync_() {
+      if (!spmbState || !spmbState.user) return;
+      if (Date.now() - __spmbLastSyncAt < 1800) return;
+      clearTimeout(__spmbAutoSyncTimer);
+      __spmbAutoSyncTimer = setTimeout(() => {
+        if (!spmbState || !spmbState.user) return;
+        __spmbLastSyncAt = Date.now();
+        reloadSpmbData(false, true, true);
+      }, 250);
+    }
+    window.addEventListener('message', ev => {
+      if (ev && ev.data && ev.data.type === 'alqalam-auto-sync') scheduleSpmbAutoSync_();
+    });
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        if (!window.__alqalamSyncBc) window.__alqalamSyncBc = new BroadcastChannel('alqalam_erp_sync_v1');
+        window.__alqalamSyncBc.addEventListener('message', ev => {
+          const d = ev && ev.data;
+          if (d && d.type === 'alqalam-module-mutated' && d.sourceApp !== 'spmb') scheduleSpmbAutoSync_();
+        });
+      }
+    } catch (e) {}
+
+    async function reloadSpmbData(showToast, forceFull, forceBypassCache) {
+      const bypass = !!(showToast || forceBypassCache);
       try {
-        if (forceFull || !spmbState.units.length) {
-          const snap = !showToast ? await idbGetCacheSpmb_('ALQALAM_SPMB_SNAP_V1') : null;
-          const clientVer = (!showToast && snap && snap.dataVersion && snap.data) ? snap.dataVersion : '';
-          let data = await callSpmbApi('getInitialSpmbAppData', [!!showToast, clientVer]);
+        if (forceFull || bypass || !spmbState.units.length) {
+          const snap = !bypass ? await idbGetCacheSpmb_('ALQALAM_SPMB_SNAP_V1') : null;
+          const clientVer = (!bypass && snap && snap.dataVersion && snap.data) ? snap.dataVersion : '';
+          let data = await callSpmbApi('getInitialSpmbAppData', [bypass, clientVer]);
           if (data && data.unchanged && snap && snap.data) {
             if (spmbState.units && spmbState.units.length) return;
             data = snap.data;

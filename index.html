@@ -2090,9 +2090,9 @@
       };
 
       const wantAutoPromote = !!document.getElementById('obsAutoPromoteCb').checked && payload.Status_Seleksi === 'Lulus Observasi';
-      const syncKeys = ['Tahun_Ajaran', 'Tingkat_Tujuan', 'Gelombang_Daftar', 'Is_Anak_Karyawan', 'Pegawai_ID_Ortu', 'Punya_Saudara_Aktif', 'Saudara_ID', 'Catatan_Negosiasi_Yatim', 'Catatan_Observasi'];
+      const syncKeys = ['Tahun_Ajaran', 'Tingkat_Tujuan', 'Gelombang_Daftar', 'Is_Anak_Karyawan', 'Pegawai_ID_Ortu', 'Masa_Kerja_Tahun', 'Punya_Saudara_Aktif', 'Saudara_ID', 'Catatan_Negosiasi_Yatim', 'Catatan_Observasi'];
       const alreadyFull = prev.Status_Migrasi_SIS === 'Sudah' && prev.Status_Tagihan_POS === 'Sudah';
-      const changedSync = syncKeys.some(k => String(prev[k] || '').trim() !== String(payload[k] || '').trim());
+      const changedSync = syncKeys.some(k => payload[k] !== undefined && String(prev[k] || '').trim() !== String(payload[k] || '').trim());
       const needBgSync = wantAutoPromote && (!alreadyFull || changedSync);
 
       const btn = document.getElementById('btnSaveObsResult');
@@ -2151,8 +2151,10 @@
     async function submitApplicantModal(e) {
       e.preventDefault();
       try {
+        const appIdVal = document.getElementById('appId').value;
+        const prev = appIdVal ? ((spmbState.applicants || []).find(x => x.ID_Pendaftar === appIdVal) || null) : null;
         const res = await callSpmbApi('saveSpmbApplicantAdmin', [{
-          ID_Pendaftar: document.getElementById('appId').value,
+          ID_Pendaftar: appIdVal,
           Tahun_Ajaran: document.getElementById('appTa').value.trim(),
           Unit_Sekolah: document.getElementById('appUnit').value,
           Tingkat_Tujuan: document.getElementById('appTingkat').value.trim(),
@@ -2172,8 +2174,12 @@
           Alamat_Lengkap: document.getElementById('appAlamat').value.trim()
         }]);
         closeModal('applicantModal');
-        if (res && res.record) upsertLocalApplicantSpmb_(res.record);
+        const savedRec = res && res.record ? res.record : null;
+        if (savedRec) upsertLocalApplicantSpmb_(savedRec);
         else await reloadSpmbData(false, false);
+        if (savedRec && (savedRec.Status_Seleksi === 'Lulus Observasi' || savedRec.Status_Migrasi_SIS === 'Sudah' || savedRec.Status_Tagihan_POS === 'Sudah')) {
+          enqueueSpmbBgPromote_(savedRec.ID_Pendaftar, savedRec.Nama_Lengkap || savedRec.ID_Pendaftar, savedRec.Status_Tagihan_POS === 'Sudah' || (prev && prev.Status_Tagihan_POS === 'Sudah'));
+        }
       } catch (err) { alert(err.message || err); }
     }
 
